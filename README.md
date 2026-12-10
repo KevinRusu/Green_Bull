@@ -45,6 +45,14 @@ pre-commit run --all-files   # optional: scan the whole repo now
 
 The first run downloads and builds gitleaks into pre-commit's cache (about a minute); later runs are fast.
 
+Backend (Python, managed with [uv](https://docs.astral.sh/uv/)):
+
+```bash
+cd backend
+uv sync        # create the virtual environment and install dependencies
+uv run pytest  # run the tests
+```
+
 ## Disclaimer
 
 For education and personal use only. Paper trading, **not investment advice**. Market data is subject to each provider's license and is not redistributed by this project.
