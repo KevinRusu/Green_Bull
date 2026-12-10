@@ -38,7 +38,7 @@ Each step is one prompt and touches 1–3 files. You review and commit after eac
 | [x] 1 | **Secret guard:** gitleaks runs before every commit (pre-commit framework) | `.pre-commit-config.yaml` | No |
 | [x] 2 | Python backend skeleton + settings loader that reads `.env` safely | `backend/pyproject.toml`, `backend/green_bull/settings.py` | No |
 | [x] 3 | First data: fetch SPY's latest price from Alpaca (smoke test). Free plan = IEX feed only, so the price can differ slightly from the consolidated price | `backend/scripts/check_alpaca.py` | Alpaca |
-| [ ] 4 | Watchlist as a starting-data file (section 3) + loader | `backend/green_bull/watchlist.yaml` | No |
+| [x] 4 | Watchlist as a starting-data file (section 3) + loader | `backend/green_bull/watchlist.yaml`, `watchlist.py` | No |
 | [ ] 5 | Market data service: snapshots + daily bars for the whole watchlist, behind a `MarketDataProvider` interface | 1–2 files + tests | Alpaca |
 | [ ] 6 | Storage for daily bars (database decided at this step) | 1–2 files | — |
 | [ ] 7 | API endpoint `/api/market/overview` (FastAPI) | 1–2 files | — |
@@ -64,7 +64,7 @@ decisions, how to test it, and suggest a commit message. Do not commit.
 - **Primary:** US equities, indices and sectors (data, forecasting, trading).
 - **Secondary, a compact global context panel:** US-listed ETFs and macro series, used for display and as model features.
 
-### Watchlist (draft; confirm the names against current ETF holdings when we build it)
+### Watchlist (names checked against State Street's SPDR holdings pages on 2026-12-09; the data lives in `backend/green_bull/watchlist.yaml`, re-check about quarterly)
 
 **Major indices.** Live prices come from the ETF; the official index level comes from end-of-day data.
 
@@ -80,17 +80,17 @@ decisions, how to test it, and suggest a commit message. Do not commit.
 
 | Sector | ETF | Names (draft) |
 |---|---|---|
-| Information Technology | XLK | NVDA, AAPL, MSFT, AVGO, ORCL |
-| Communication Services | XLC | META, GOOGL, NFLX, DIS, TMUS |
-| Consumer Discretionary | XLY | AMZN, TSLA, HD, MCD, BKNG |
-| Consumer Staples | XLP | WMT, COST, PG, KO, PEP |
-| Health Care | XLV | LLY, JNJ, UNH, ABBV, MRK |
+| Information Technology | XLK | AAPL, MSFT, NVDA, AVGO, AMD |
+| Communication Services | XLC | META, GOOGL, APP, DIS, TTWO |
+| Consumer Discretionary | XLY | AMZN, TSLA, HD, MCD, TJX |
+| Consumer Staples | XLP | WMT, COST, PG, KO, PM |
+| Health Care | XLV | LLY, JNJ, ABBV, MRK, UNH |
 | Financials | XLF | BRK.B, JPM, V, MA, BAC |
-| Energy | XLE | XOM, CVX, COP, SLB, EOG |
-| Industrials | XLI | GE, CAT, RTX, HON, UNP |
-| Materials | XLB | LIN, SHW, APD, ECL, FCX |
+| Energy | XLE | XOM, CVX, COP, WMB, PSX |
+| Industrials | XLI | GE, RTX, CAT, GEV, UNP |
+| Materials | XLB | LIN, NEM, VMC, ECL, SHW |
 | Utilities | XLU | NEE, SO, DUK, CEG, AEP |
-| Real Estate | XLRE | PLD, AMT, EQIX, WELL, SPG |
+| Real Estate | XLRE | WELL, PLD, EQIX, AMT, PSA |
 
 **Global context panel**
 
@@ -102,7 +102,7 @@ decisions, how to test it, and suggest a commit message. Do not commit.
 | Commodities | Oil, gold, copper |
 | Global calendar | FOMC, ECB, BoJ, BoE, China PMI and GDP, OPEC+ |
 
-The starting watchlist is about 80 symbols. IBKR allows about 100 simultaneous live lines, so in phase 2 the core list (indices, sector ETFs, global ETFs) streams live and the single stocks can poll.
+The starting watchlist is 76 tradable symbols (plus VIX, which is end-of-day only). IBKR allows about 100 simultaneous live lines, so in phase 2 the core list (indices, sector ETFs, global ETFs) streams live and the single stocks can poll.
 
 **Interactive watchlist:** the list above is only the **starting data**. Watchlist entries live in the database, and the UI lets you add or remove stocks.
 Live streaming must still respect IBKR's limit of about 100 live lines: stocks beyond the core list poll instead of stream.
