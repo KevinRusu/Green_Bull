@@ -2,7 +2,7 @@
 
 A personal markets workstation: a daily and weekly dashboard of financial and economic news, events and prices, growing into volatility forecasting and algorithmic paper trading.
 
-> **Status:** early stage. The backend skeleton, settings, the starting watchlist, the market data service and local storage for daily bars are done; the API endpoint is next. See the roadmap in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+> **Status:** early stage. The backend skeleton, settings, the starting watchlist, the market data service and local storage for daily bars and the first API endpoint are done; the dashboard layout session and the frontend are next. See the roadmap in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Planned features
 
@@ -66,6 +66,17 @@ Store daily bars for the whole watchlist in a local DuckDB file (`data/green_bul
 cd backend
 uv run python -m scripts.backfill_daily_bars                  # or: --start 2020-01-01
 ```
+
+Run the API locally. It serves Alpaca prices, which are for personal use only, so it must listen on `127.0.0.1` only (never `0.0.0.0`), and you must not publish its responses or screenshots of them. `/docs` shows only the schema, no data:
+
+```bash
+cd backend
+uv run uvicorn green_bull.api:create_app --factory --host 127.0.0.1 --port 8000
+curl -s http://127.0.0.1:8000/api/market/overview | python3 -m json.tool | head -40
+open http://127.0.0.1:8000/docs      # generated reference, with "Try it out"
+```
+
+With Alpaca keys in `.env` and a backfilled database you get live prices plus 30 closes per symbol. Without keys, or without a database, the API still starts and the `notes` field says what is missing. The API reads the database read-only for a few milliseconds per request, so the backfill script can run while it is up.
 
 ## Disclaimer
 

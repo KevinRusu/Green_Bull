@@ -87,11 +87,16 @@ class StoredRange:
 class DailyBarStore:
     """Daily bars in a DuckDB file. Use as a context manager so the file is closed."""
 
-    def __init__(self, path: Path | str, now: Callable[[], datetime] = _utc_now) -> None:
+    def __init__(self, path: Path | str, now: Callable[[], datetime] = _utc_now,
+                 read_only: bool = False) -> None:
+        """Open the file. `read_only=True` (used by the API) never creates or changes anything:
+        a missing file raises `duckdb.Error`, and so does `upsert`."""
         path = Path(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        self._con = duckdb.connect(str(path))
-        self._con.execute(_SCHEMA)
+        if not read_only:
+            path.parent.mkdir(parents=True, exist_ok=True)
+        self._con = duckdb.connect(str(path), read_only=read_only)
+        if not read_only:
+            self._con.execute(_SCHEMA)
         self._now = now  # injectable so tests control fetched_at
 
     def close(self) -> None:
