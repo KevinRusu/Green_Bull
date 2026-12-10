@@ -6,12 +6,15 @@ requires-python = ">=3.12"
 dependencies = [
     "alpaca-py>=0.45",
     "duckdb>=2.0",
+    "fastapi>=0.167.0",
     "pydantic-settings>=2.0",
     "pyyaml>=6.0.4",
+    "uvicorn>=0.56.0",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx2>=2.18.1",
     "pytest>=8",
 ]
 

@@ -6,6 +6,7 @@ no network, and nothing touches the real data/ folder.
 
 from datetime import UTC, date, datetime
 
+import duckdb
 import pytest
 
 from green_bull.bar_store import DailyBarStore
@@ -175,4 +176,35 @@ def test_symbol_values_are_bound_not_pasted_into_sql(store):
     store.upsert([bar(evil, date(2026, 12, 1), 1.0)], adjustment="raw")
     assert store.read(evil, adjustment="raw")[0].symbol == evil
     assert count_rows(store) == 1
+
+
+# ---------------------------------------------------------------- read-only (used by the API)
+
+
+def test_read_only_store_reads_existing_rows(tmp_path):
+    path = tmp_path / "bars.duckdb"
+    with DailyBarStore(path) as writer:
+        writer.upsert([bar("SPY", date(2026, 12, 1), 600.0)], adjustment="raw")
+
+    with DailyBarStore(path, read_only=True) as reader:
+        assert [b.close for b in reader.read("SPY", adjustment="raw")] == [600.0]
+
+
+def test_read_only_store_cannot_write(tmp_path):
+    path = tmp_path / "bars.duckdb"
+    DailyBarStore(path).close()  # create an empty database
+
+    with DailyBarStore(path, read_only=True) as reader:
+        with pytest.raises(duckdb.Error):
+            reader.upsert([bar("SPY", date(2026, 12, 1), 600.0)], adjustment="raw")
+
+
+def test_read_only_store_does_not_create_a_missing_file(tmp_path):
+    path = tmp_path / "folder" / "bars.duckdb"
+
+    with pytest.raises(duckdb.Error):
+        DailyBarStore(path, read_only=True)
+
+    assert not path.exists()
+    assert not path.parent.exists()  # not even the folder
 

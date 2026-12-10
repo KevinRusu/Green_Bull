@@ -41,7 +41,7 @@ Each step is one prompt and touches 1–3 files. You review and commit after eac
 | [x] 4 | Watchlist as a starting-data file (section 3) + loader | `backend/green_bull/watchlist.yaml`, `watchlist.py` | No |
 | [x] 5 | Market data service: snapshots + daily bars for the whole watchlist, behind a `MarketDataProvider` interface | 1–2 files + tests | Alpaca |
 | [x] 6 | Storage for daily bars: DuckDB file in `data/`, raw + adjusted, idempotent upserts | `bar_store.py`, `bar_sync.py` + tests | Alpaca (backfill only) |
-| [ ] 7 | API endpoint `/api/market/overview` (FastAPI) | 1–2 files | — |
+| [x] 7 | API endpoint `/api/market/overview` (FastAPI) | `overview.py`, `api.py` + tests | — |
 | — | **Layout session (separate chat):** sketch the dashboard | — | — |
 | [ ] 8 | Frontend skeleton: Next.js app with the empty layout | `frontend/…` | — |
 | [ ] 9 | Panel: indices and sectors | 1–2 components | — |
@@ -266,3 +266,4 @@ University library Bloomberg Terminal: use it to validate and compare against ou
 | 2026-12-10 | Docs: few hand-written files (ADRs, devlog); generate reference from code; "definition of done" in CLAUDE.md |
 | 2026-12-10 | Market data: `MarketDataProvider` Protocol returning frozen dataclasses; snapshots on IEX, completed daily bars on SIP adjusted for splits and dividends; batches of 50 symbols (see [decision 0002](decisions/0002-market-data-provider-interface.md)) |
 | 2026-12-10 | Storage: DuckDB file (`data/green_bull.duckdb`); one `daily_bars` table keyed by symbol + date + adjustment, holding raw and adjusted bars; raw synced incrementally (7-day overlap), adjusted refreshed in full each run; raw SQL with bound parameters (see [decision 0003](decisions/0003-daily-bar-storage-duckdb.md)) |
+| 2026-12-10 | API: plain `def` FastAPI endpoint with an app factory; 10 s in-memory snapshot cache; per-request read-only DuckDB connection; missing data degrades to stored closes plus `notes`; loopback only with a host guard (see [decision 0004](decisions/0004-api-snapshot-cache-and-duckdb-access.md)) |
