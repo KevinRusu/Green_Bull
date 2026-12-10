@@ -1,0 +1,36 @@
+# 🐂 Green Bull
+
+A personal markets workstation: a daily and weekly dashboard of financial and economic news, events and prices, growing into volatility forecasting and algorithmic paper trading.
+
+> **Status:** early stage. Architecture and research are done; the MVP dashboard is next.
+
+## Planned features
+
+| Tab | What it does | Status |
+|---|---|---|
+| **Dashboard** | Major indices, the 11 GICS sectors with their largest stocks, a global context panel, curated news, and an economic and earnings calendar | 🔜 Next |
+| **Forecasting** | Volatility forecasts (1 day, 1 week, 1 month): GARCH, HAR-RV, ML and time-series foundation models, plus news and event features | Planned |
+| **Trading** | A daily strategy on a **paper** account, with track-record results published every day | Planned |
+
+## Tech stack (planned)
+
+- **Frontend:** Next.js, React, TypeScript, TradingView Lightweight Charts
+- **Backend and data:** Python, FastAPI, Postgres/TimescaleDB or DuckDB
+- **ML / MLOps:** statsmodels, arch, scikit-learn, MLflow, FinBERT, Claude API
+- **Data:** Alpaca (prices, news), FRED, Finnhub, SEC/Fed/BLS feeds; IBKR for live data later
+- **Later:** Rust for a fast backtesting engine
+
+## Docs
+
+- [Architecture and decision log](docs/ARCHITECTURE.md)
+- [Research: news sources](docs/research/news-sources.md)
+
+## Setup
+
+```bash
+cp .env.example .env   # then add your own API keys (never commit .env)
+```
+
+## Disclaimer
+
+For education and personal use only. Paper trading, **not investment advice**. Market data is subject to each provider's license and is not redistributed by this project.
