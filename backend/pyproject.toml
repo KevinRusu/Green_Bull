@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Green Bull backend: data ingestion and API"
 requires-python = ">=3.12"
 dependencies = [
+    "alpaca-py>=0.45",
     "pydantic-settings>=2.0",
 ]
 

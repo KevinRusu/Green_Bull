@@ -37,7 +37,7 @@ Each step is one prompt and touches 1–3 files. You review and commit after eac
 |---|---|---|---|
 | [x] 1 | **Secret guard:** gitleaks runs before every commit (pre-commit framework) | `.pre-commit-config.yaml` | No |
 | [x] 2 | Python backend skeleton + settings loader that reads `.env` safely | `backend/pyproject.toml`, `backend/green_bull/settings.py` | No |
-| [ ] 3 | First data: fetch SPY's latest price from Alpaca (smoke test) | `backend/scripts/check_alpaca.py` | Alpaca |
+| [x] 3 | First data: fetch SPY's latest price from Alpaca (smoke test). Free plan = IEX feed only, so the price can differ slightly from the consolidated price | `backend/scripts/check_alpaca.py` | Alpaca |
 | [ ] 4 | Watchlist as a starting-data file (section 3) + loader | `backend/green_bull/watchlist.yaml` | No |
 | [ ] 5 | Market data service: snapshots + daily bars for the whole watchlist, behind a `MarketDataProvider` interface | 1–2 files + tests | Alpaca |
 | [ ] 6 | Storage for daily bars (database decided at this step) | 1–2 files | — |
