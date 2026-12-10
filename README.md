@@ -2,7 +2,7 @@
 
 A personal markets workstation: a daily and weekly dashboard of financial and economic news, events and prices, growing into volatility forecasting and algorithmic paper trading.
 
-> **Status:** early stage. Architecture and research are done; the MVP dashboard is next.
+> **Status:** early stage. The backend skeleton, settings, an Alpaca smoke test and the starting watchlist are done; the market data service is next. See the roadmap in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Planned features
 
@@ -51,6 +51,13 @@ Backend (Python, managed with [uv](https://docs.astral.sh/uv/)):
 cd backend
 uv sync        # create the virtual environment and install dependencies
 uv run pytest  # run the tests
+```
+
+Check your Alpaca **paper** keys (put them in `.env` first). This prints SPY's latest price from the free IEX feed, or says which key is missing:
+
+```bash
+cd backend
+uv run python -m scripts.check_alpaca
 ```
 
 ## Disclaimer
