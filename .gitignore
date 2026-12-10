@@ -1,0 +1,43 @@
+# ── Secrets: never commit ──────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# ── Market / licensed data: never commit (see docs/ARCHITECTURE.md §10) ──
+data/
+*.parquet
+*.duckdb
+*.duckdb.wal
+*.db
+*.sqlite
+
+# ── Python ──────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+mlruns/
+*.egg-info/
+
+# ── Node / TypeScript ──────────────────────────────────
+node_modules/
+.next/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.vercel/
+
+# ── OS / editors ───────────────────────────────────────
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log

@@ -1,0 +1,231 @@
+# Green Bull: Architecture (living document)
+
+*Name: bullish on the market, and a nod to F1.*
+
+> Status: **Draft v0.1** (2026-12-10). The decisions below were made in the first brainstorming session.
+> Open questions are listed at the end and get resolved as we build.
+
+## 1. Vision
+
+A personal markets workstation that doubles as a portfolio project:
+
+1. **Dashboard** (build first): the day's and week's most important market and economic information, news from trustworthy sources, a calendar of key events, major indices, and sectors with selected stocks.
+2. **Forecasting** (later): forecast volatility and related measures (not price) with time-series and ML models, plus news and "buzz" features.
+3. **Algorithmic trading** (later): a daily strategy running on an IBKR **paper** account, with publicly published results.
+4. More tabs to be added later.
+
+**Guiding principles**
+- Build **one small vertical slice at a time**; it's a learning project, so step by step and file by file.
+- Use each language only where it earns its place: Python (data, ML, trading), TypeScript (UI), Rust (later, only for real hot paths such as a backtester).
+- Start at **$0/month**: free tiers, student offers and data we already have access to.
+
+## 2. Build order
+
+| Phase | Deliverable |
+|---|---|
+| 1 | MVP dashboard on **Alpaca** (history + snapshots every 15–30 s for all symbols), news, calendar |
+| 2 | Live layer: **IBKR** stream for up to about 100 symbols plus live FX, pushed to the browser (private use only); Alpaca as fallback |
+| 3 | Forecasting tab: research notebooks → models → MLOps (tracking, scheduled retraining) |
+| 4 | Trading engine on a paper account (Alpaca or IBKR, decided then; possibly both behind one broker interface) + public results tab |
+| 5+ | Replay mode for the public demo, a Rust backtester, new tabs |
+
+## 3. Market scope
+
+- **Primary:** US equities, indices and sectors (data, forecasting, trading).
+- **Secondary, a compact global context panel:** US-listed ETFs and macro series, used for display and as model features.
+
+### Watchlist (draft; confirm the names against current ETF holdings when we build it)
+
+**Major indices.** Live prices come from the ETF; the official index level comes from end-of-day data.
+
+| Index | ETF proxy |
+|---|---|
+| S&P 500 | SPY |
+| Dow Jones Industrial Average | DIA |
+| Nasdaq-100 | QQQ |
+| Russell 2000 | IWM |
+| VIX (volatility) | VIX index (end-of-day, from FRED or CBOE) |
+
+**11 GICS sectors (SPDR ETFs), with about 5 large names each**
+
+| Sector | ETF | Names (draft) |
+|---|---|---|
+| Information Technology | XLK | NVDA, AAPL, MSFT, AVGO, ORCL |
+| Communication Services | XLC | META, GOOGL, NFLX, DIS, TMUS |
+| Consumer Discretionary | XLY | AMZN, TSLA, HD, MCD, BKNG |
+| Consumer Staples | XLP | WMT, COST, PG, KO, PEP |
+| Health Care | XLV | LLY, JNJ, UNH, ABBV, MRK |
+| Financials | XLF | BRK.B, JPM, V, MA, BAC |
+| Energy | XLE | XOM, CVX, COP, SLB, EOG |
+| Industrials | XLI | GE, CAT, RTX, HON, UNP |
+| Materials | XLB | LIN, SHW, APD, ECL, FCX |
+| Utilities | XLU | NEE, SO, DUK, CEG, AEP |
+| Real Estate | XLRE | PLD, AMT, EQIX, WELL, SPG |
+
+**Global context panel**
+
+| Theme | Instruments |
+|---|---|
+| Regions | EWJ (Japan), FXI (China), VGK (Europe), EWG (Germany), EEM (Emerging) |
+| FX | UUP (US dollar), EUR/USD, USD/JPY (IBKR IDEALPRO, or FRED) |
+| Rates | US 2-year and 10-year yields, German Bund yield (FRED) |
+| Commodities | Oil, gold, copper |
+| Global calendar | FOMC, ECB, BoJ, BoE, China PMI and GDP, OPEC+ |
+
+The starting watchlist is about 80 symbols. IBKR allows about 100 simultaneous live lines, so in phase 2 the core list (indices, sector ETFs, global ETFs) streams live and the single stocks can poll.
+
+**Interactive watchlist:** the list above is only the **starting data**. Watchlist entries live in the database, and the UI lets you add or remove stocks.
+Live streaming must still respect IBKR's limit of about 100 live lines: stocks beyond the core list poll instead of stream.
+
+### Calendar (decided at a high level; detailed contents after research)
+
+| Category | Examples | Tier |
+|---|---|---|
+| Fed | FOMC decision, press conference, projections, minutes, Chair testimony, Jackson Hole | High |
+| Top US data | Jobs report, CPI, PCE, GDP | High |
+| Other US data | Retail sales, ISM, PPI, JOLTS, jobless claims, consumer sentiment | Medium |
+| Earnings | Watchlist names (the earnings list grows and shrinks with the watchlist) | High |
+| Market structure | Holidays and half days, options expiry, quad witching, index rebalances | Medium |
+| Treasury | Bond auctions, quarterly refunding | Medium |
+| Global | ECB, BoJ, BoE, China PMI and GDP, OPEC+ | Medium/High |
+| Geopolitics | *Later:* LLM extracts candidate events from news; you approve them | Varies |
+
+- **Views:** a week view as the main calendar; a "today" agenda on the dashboard; a countdown to the next high-importance event.
+- **Data releases** should show consensus, actual and surprise where we can get them (research free consensus sources).
+- **Later:** a calendar feed you can subscribe to in Google Calendar.
+- **Later:** notifications by **push and email** (for example "CPI in 30 min", "NVDA reports after close today"). Candidates: browser push through a service worker, or ntfy, Pushover or Telegram for push; Resend's free tier for email.
+- **Research first:** which events actually move markets and volatility (Andersen et al. 2003; Lucca & Moench 2015), and the free data sources for dates and consensus.
+
+## 4. Data sources
+
+| Need | Source | Cost | Notes |
+|---|---|---|---|
+| Prices, MVP (phase 1) | **Alpaca** (paper account): daily and minute history since about 2016; multi-symbol snapshots; IEX stream (30 symbols) | $0 | Simple web API, no gateway |
+| Live quotes, phase 2 (private only) | **IBKR**: "US Real-Time Non Consolidated Streaming Quotes", IDEALPRO FX | $0 (fee waived) | Needs the API acknowledgement plus non-professional and non-commercial status; accessed through IB Gateway and `ib_async` |
+| Backup prices | Finnhub, IBKR delayed | $0 | Check the display terms of each |
+| Macro series and release calendar | **FRED** | $0 | |
+| Earnings calendar | Finnhub (candidate) | $0 | |
+| News (core) | **Alpaca News API (Benzinga)**: stream plus history since 2015 | $0 | See [research/news-sources.md](research/news-sources.md) |
+| News (primary sources) | Fed, SEC, BLS, BEA, Treasury RSS | $0 | Likely OK to show publicly |
+| News (premium headlines) | WSJ and FT RSS → click through to university library accounts | $0 | Private app only |
+| News (supplements) | Finnhub, Marketaux free; Tiingo ($30) optional | $0 | IBKR API news is paid, so skip it |
+| Filings | SEC EDGAR | $0 | |
+| World events and "buzz" | GDELT | $0 | Noisy; for the forecasting features |
+| Research data (notebooks) | Alpaca minute bars (realized volatility), FRED; WRDS not available | $0 | Research use only, never served by the app |
+| Possible upgrade | Massive (formerly Polygon) with student discount, Alpaca SIP $99/mo | — | Only if a feature really needs it |
+
+University library Bloomberg Terminal: use it to validate and compare against our numbers; it can't feed the app.
+
+## 5. Data licensing: a hard constraint
+
+- Exchange data from IBKR (and from most free APIs) is licensed for **your own display only**.
+  Showing your own screen is fine. **Serving it to other people over a URL is redistribution and is not allowed.**
+- Therefore:
+  - **Private app** (local): may show IBKR live data.
+  - **Public site**: uses only data whose terms allow public display, or **replay mode** (recorded historical data played back), plus our **own** paper-trading results.
+- Every data provider is wrapped behind one **`MarketDataProvider` interface**
+  (`ibkr`, `delayed`, `replay`, …), and the choice is configuration, not code.
+
+## 6. System architecture
+
+```
+  PUBLIC (internet)                                   PRIVATE (local / Tailscale only)
+  ┌───────────────────────────────┐                   ┌───────────────────────────────┐
+  │ Web app (Next.js, TypeScript) │                   │ Private UI: live IBKR prices, │
+  │  • Dashboard                  │                   │ positions, orders, KILL SWITCH│
+  │  • Forecasting                │                   └───────────────┬───────────────┘
+  │  • Trading results (read-only)│                                   │
+  └───────────────┬───────────────┘                   ┌───────────────┴───────────────┐
+                  │                                   │ Trading engine (Python)       │
+  ┌───────────────┴───────────────┐   one-way push    │ data → forecast → signal →    │
+  │ API (Python, FastAPI)         │ ◄──────────────── │ risk checks → orders          │
+  │ + DB (Postgres/Timescale)     │   daily results   └───────────────┬───────────────┘
+  └───────────────┬───────────────┘                                   │
+                  │                                   ┌───────────────┴───────────────┐
+  ┌───────────────┴───────────────┐                   │ IB Gateway → IBKR PAPER acct  │
+  │ Scheduled ingestion jobs      │                   └───────────────────────────────┘
+  │ (FRED, news, calendar, EOD)   │
+  └───────────────────────────────┘
+```
+
+**Rules**
+1. **The trading engine runs in code, not in the website.** The UI monitors and controls; it never contains trading logic.
+2. **The brokerage connection is never exposed to the internet.** The private part runs locally or on Tailscale.
+3. **Results go one way, private → public**, as end-of-day summaries. The public side can't reach the broker.
+4. **Paper account only during development** (port 7497). The live account stays read-only for the API.
+5. **Publish every trading day's results, including losses,** from day one.
+
+## 7. Tech stack (initial; each choice gets a short decision record when we make it)
+
+| Layer | Choice | Why |
+|---|---|---|
+| Frontend | Next.js + React + TypeScript | Industry standard; typed UI |
+| Charts | TradingView `lightweight-charts` (financial charts), a general charting library for the rest | Professional-looking price charts, open source |
+| Backend API | Python + FastAPI | Same language as data and ML; async; generates docs automatically |
+| Database | Postgres (+ TimescaleDB later), or DuckDB/Parquet to start | Time series plus relational data |
+| Scheduling | Prefect or Dagster (to decide), cron at first | Visible, retryable pipelines |
+| ML / MLOps | statsmodels, `arch` (GARCH), scikit-learn, MLflow | Standard tools for forecasting and experiment tracking |
+| LLM | FinBERT (local, bulk sentiment) + Claude (daily summaries, event tagging) | Keeps API costs low |
+| Broker | IBKR through IB Gateway + `ib_async` | Account already exists; paper account included |
+| Infrastructure | Docker, GitHub Actions, Tailscale; Vercel and Supabase/Neon free tiers | $0 to start |
+| Later | Rust (PyO3) for the backtester | A real speed need, and a learning goal |
+
+## 8. Research to build on (forecasting and trading phases)
+
+- Volatility: Engle (1982) ARCH; Bollerslev (1986) GARCH; Corsi (2009) HAR-RV; Diebold & Yilmaz (2009, 2012) spillover index.
+- News and sentiment: Tetlock (2007); Baker, Bloom & Davis, Economic Policy Uncertainty index; Araci (2019) FinBERT; Lopez-Lira & Tang (2023) on LLMs and stock returns.
+- Backtesting discipline: López de Prado, *Advances in Financial Machine Learning* (purged cross-validation, backtest overfitting).
+
+## 9. Open questions
+
+- [x] IBKR: market-data forms done, paper account enabled, market-data sharing on.
+- [x] Watchlist names: **largest by weight** in each sector ETF (check against current holdings when building).
+- [x] Public hosting: when the MVP works; no rush.
+- [x] LLM budget: up to $30/mo (expected use about $5–10).
+- [x] Forecast horizons: **1 day, 1 week (5 trading days), 1 month (22 trading days)**; compare the monthly forecast against VIX.
+- [x] News sources researched ([research/news-sources.md](research/news-sources.md)); still to do: verify the terms of each.
+- [x] Experience: has used Python, TypeScript/React, SQL, Docker and Git; short refreshers when needed.
+- [x] Target role: broad (fintech, finance, software); use the project to explore.
+- [x] WRDS: not available for now. Historical intraday data for realized volatility comes from Alpaca's free historical minute bars (since about 2016) and IBKR history.
+- [x] Public GitHub repo from day one, under the security rules in section 10.
+- [ ] Dashboard layout: sketch it in a separate session. Later: drag-and-drop widgets (e.g. `react-grid-layout`).
+- [ ] Data storage choice: decide when building the first pipeline.
+
+## 10. Security and legal rules (repo is public)
+
+1. **Nothing from the real-money account ever goes into the repo:** no account IDs, no credentials, no positions, no statements.
+2. Secrets live only in a local `.env` file (git-ignored). The repo has a `.env.example` with placeholder values.
+3. Turn on GitHub **secret scanning and push protection**, and add a pre-commit secret scanner (e.g. gitleaks).
+4. During development, code connects only to **paper accounts** (IBKR paper on port 7497; Alpaca paper). The live IBKR login is read-only for the API.
+5. **No licensed data in the repo:** no IBKR or market-data dumps, no WSJ/FT or Benzinga article text. Commit code and configuration only. Sample data must come from public-domain or permissively licensed sources.
+6. The public site follows the data-licensing rules in section 5, and every page carries a "paper trading / not investment advice" note.
+
+## 11. How we work with AI
+
+- **AI writes most of the code; you act as tech lead:** you set direction, review every change, and must be able to explain every file.
+- **Per step:** plan the step (Plan mode) → AI implements a **small** change → you review the diff → ask "why" until it's clear → commit.
+- Use Claude Code's **Explanatory output style** (insights on design choices while it codes) rather than the Learning style (which asks you to write the code yourself).
+- Project rules live in `CLAUDE.md`. Important choices get short decision records in `docs/decisions/`.
+- From time to time: "explain this module to me" or "quiz me on this code" sessions, which is good interview preparation.
+
+## 12. Decision log
+
+| Date | Decision |
+|---|---|
+| 2026-12-10 | US-first, with a compact global context panel |
+| 2026-12-10 | Live data via IBKR's free non-consolidated feed; no paid data for now |
+| 2026-12-10 | Public site never shows IBKR data; it shows public-safe data, replay mode and our own results |
+| 2026-12-10 | Trading engine runs privately; results are pushed one way to a public results tab |
+| 2026-12-10 | Build order: dashboard first, trading later |
+| 2026-12-10 | Watchlist: 4 index ETFs + VIX, 11 SPDR sector ETFs × about 5 names, global panel |
+| 2026-12-10 | Watchlist is interactive (add/remove in the UI), stored in the DB |
+| 2026-12-10 | Calendar: week view, today agenda, countdown; contents finalised after research |
+| 2026-12-10 | Later: Google Calendar feed, push and email alerts, LLM-extracted geopolitical events |
+| 2026-12-10 | LLM budget up to $30/mo; news processing in tiers: rules/dedup → FinBERT (local) → Haiku tagging → one Opus/Sonnet daily briefing |
+| 2026-12-10 | Forecasting: benchmark "tournament" from naive → ARIMA/GARCH/HAR → ML → foundation models (TimesFM, Chronos, Moirai) |
+| 2026-12-10 | Alpaca: individual Trading API account (paper), for news and historical bars; not the Broker API |
+| 2026-12-10 | Repo public from day one; strict separation from the real-money account |
+| 2026-12-10 | AI-first coding, with you as reviewer; Explanatory output style |
+| 2026-12-10 | MVP: good-looking dashboard using several APIs and libraries; expand later |
+| 2026-12-10 | Providers by phase: Alpaca for the MVP (prices, history, news); IBKR as the main live source from phase 2; broker for trading decided in phase 4 |
+| 2026-12-10 | Career goal broad (fintech, finance, software): the project deliberately covers data engineering, ML, quant and software |
