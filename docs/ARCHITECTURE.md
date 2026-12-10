@@ -153,6 +153,7 @@ University library Bloomberg Terminal: use it to validate and compare against ou
 - Therefore:
   - **Private app** (local): may show IBKR live data.
   - **Public site**: uses only data whose terms allow public display, or **replay mode** (recorded historical data played back), plus our **own** paper-trading results.
+- **Alpaca (read 2026-12-10):** its Terms and Conditions allow "personal and non-commercial" use only, and forbid copying, republishing or **publicly displaying** the Content without Alpaca's written consent. Making the data available to others through your own app needs 30 days' written notice. So Alpaca prices must **not** appear on the public site, in public screenshots (including the README), or in the devlog. Use placeholder or replay data for those. The terms can change; re-read them before any public release.
 - Every data provider is wrapped behind one **`MarketDataProvider` interface**
   (`ibkr`, `delayed`, `replay`, …), and the choice is configuration, not code.
 
@@ -214,6 +215,7 @@ University library Bloomberg Terminal: use it to validate and compare against ou
 - [x] LLM budget: up to $30/mo (expected use about $5–10).
 - [x] Forecast horizons: **1 day, 1 week (5 trading days), 1 month (22 trading days)**; compare the monthly forecast against VIX.
 - [x] News sources researched ([research/news-sources.md](research/news-sources.md)); still to do: verify the terms of each.
+- [x] Alpaca market data terms read (2026-12-10): personal and non-commercial use only; no public display without written consent (see section 5). Still open: the terms of the other providers (Finnhub, FRED, Marketaux), and whether any source may show data publicly.
 - [x] Experience: has used Python, TypeScript/React, SQL, Docker and Git; short refreshers when needed.
 - [x] Target role: broad (fintech, finance, software); use the project to explore.
 - [x] WRDS: not available for now. Historical intraday data for realized volatility comes from Alpaca's free historical minute bars (since about 2016) and IBKR history.
