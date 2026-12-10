@@ -11,6 +11,10 @@ Green Bull: a markets dashboard → volatility forecasting → paper trading. Re
 - **Explain with trade-offs.** When a tool, library or engineering idea comes up, give its pros, cons and the alternatives, not just the pick. The owner is learning software engineering, finance, economics, algorithmic trading and research.
 - **Test first for logic** (settings, return and volatility maths, backtester): write a failing test, then the code. No forced tests for exploratory notebooks.
 
+## Branching (GitHub flow)
+- One branch per roadmap step, named `step-NN-short-name`. Never work directly on `main`.
+- The owner creates the branch, commits, pushes and merges (squash merge by default). Claude suggests the branch name at the start of a step and a PR description at the end.
+
 ## Definition of done (every step)
 1. Tests pass (where the step has logic).
 2. The roadmap box in ARCHITECTURE.md is ticked.
