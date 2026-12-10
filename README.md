@@ -2,7 +2,7 @@
 
 A personal markets workstation: a daily and weekly dashboard of financial and economic news, events and prices, growing into volatility forecasting and algorithmic paper trading.
 
-> **Status:** early stage. The backend skeleton, settings, an Alpaca smoke test and the starting watchlist are done; the market data service is next. See the roadmap in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+> **Status:** early stage. The backend skeleton, settings, the starting watchlist, the market data service and local storage for daily bars are done; the API endpoint is next. See the roadmap in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Planned features
 
@@ -15,7 +15,7 @@ A personal markets workstation: a daily and weekly dashboard of financial and ec
 ## Tech stack (planned)
 
 - **Frontend:** Next.js, React, TypeScript, TradingView Lightweight Charts
-- **Backend and data:** Python, FastAPI, Postgres/TimescaleDB or DuckDB
+- **Backend and data:** Python, FastAPI, DuckDB (Postgres later if needed)
 - **ML / MLOps:** statsmodels, arch, scikit-learn, MLflow, FinBERT, Claude API
 - **Data:** Alpaca (prices, news), FRED, Finnhub, SEC/Fed/BLS feeds; IBKR for live data later
 - **Later:** Rust for a fast backtesting engine
@@ -58,6 +58,13 @@ Check your Alpaca **paper** keys (put them in `.env` first). This prints SPY's l
 ```bash
 cd backend
 uv run python -m scripts.check_alpaca
+```
+
+Store daily bars for the whole watchlist in a local DuckDB file (`data/green_bull.duckdb`, git-ignored; never commit it, because Alpaca data is for personal use only). The first run backfills from 2016 and takes about a minute; later runs only add new days and refresh the dividend- and split-adjusted history:
+
+```bash
+cd backend
+uv run python -m scripts.backfill_daily_bars                  # or: --start 2020-01-01
 ```
 
 ## Disclaimer

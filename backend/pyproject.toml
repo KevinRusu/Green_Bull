@@ -5,6 +5,7 @@ description = "Green Bull backend: data ingestion and API"
 requires-python = ">=3.12"
 dependencies = [
     "alpaca-py>=0.45",
+    "duckdb>=2.0",
     "pydantic-settings>=2.0",
     "pyyaml>=6.0.4",
 ]

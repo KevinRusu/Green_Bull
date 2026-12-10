@@ -40,7 +40,7 @@ Each step is one prompt and touches 1–3 files. You review and commit after eac
 | [x] 3 | First data: fetch SPY's latest price from Alpaca (smoke test). Free plan = IEX feed only, so the price can differ slightly from the consolidated price | `backend/scripts/check_alpaca.py` | Alpaca |
 | [x] 4 | Watchlist as a starting-data file (section 3) + loader | `backend/green_bull/watchlist.yaml`, `watchlist.py` | No |
 | [x] 5 | Market data service: snapshots + daily bars for the whole watchlist, behind a `MarketDataProvider` interface | 1–2 files + tests | Alpaca |
-| [ ] 6 | Storage for daily bars (database decided at this step) | 1–2 files | — |
+| [x] 6 | Storage for daily bars: DuckDB file in `data/`, raw + adjusted, idempotent upserts | `bar_store.py`, `bar_sync.py` + tests | Alpaca (backfill only) |
 | [ ] 7 | API endpoint `/api/market/overview` (FastAPI) | 1–2 files | — |
 | — | **Layout session (separate chat):** sketch the dashboard | — | — |
 | [ ] 8 | Frontend skeleton: Next.js app with the empty layout | `frontend/…` | — |
@@ -170,7 +170,7 @@ University library Bloomberg Terminal: use it to validate and compare against ou
                   │                                   │ Trading engine (Python)       │
   ┌───────────────┴───────────────┐   one-way push    │ data → forecast → signal →    │
   │ API (Python, FastAPI)         │ ◄──────────────── │ risk checks → orders          │
-  │ + DB (Postgres/Timescale)     │   daily results   └───────────────┬───────────────┘
+  │ + DB (DuckDB; Postgres later?)│   daily results   └───────────────┬───────────────┘
   └───────────────┬───────────────┘                                   │
                   │                                   ┌───────────────┴───────────────┐
   ┌───────────────┴───────────────┐                   │ IB Gateway → IBKR PAPER acct  │
@@ -193,7 +193,7 @@ University library Bloomberg Terminal: use it to validate and compare against ou
 | Frontend | Next.js + React + TypeScript | Industry standard; typed UI |
 | Charts | TradingView `lightweight-charts` (financial charts), a general charting library for the rest | Professional-looking price charts, open source |
 | Backend API | Python + FastAPI | Same language as data and ML; async; generates docs automatically |
-| Database | Postgres (+ TimescaleDB later), or DuckDB/Parquet to start | Time series plus relational data |
+| Database | **DuckDB** (local file in `data/`, see [decision 0003](decisions/0003-daily-bar-storage-duckdb.md)); Postgres if we outgrow one writer process | Fast time-series analytics, zero setup; data is private anyway (§5) |
 | Scheduling | Prefect or Dagster (to decide), cron at first | Visible, retryable pipelines |
 | ML / MLOps | statsmodels, `arch` (GARCH), scikit-learn, MLflow | Standard tools for forecasting and experiment tracking |
 | LLM | FinBERT (local, bulk sentiment) + Claude (daily summaries, event tagging) | Keeps API costs low |
@@ -221,7 +221,7 @@ University library Bloomberg Terminal: use it to validate and compare against ou
 - [x] WRDS: not available for now. Historical intraday data for realized volatility comes from Alpaca's free historical minute bars (since about 2016) and IBKR history.
 - [x] Public GitHub repo from day one, under the security rules in section 10.
 - [ ] Dashboard layout: sketch it in a separate session. Later: drag-and-drop widgets (e.g. `react-grid-layout`).
-- [ ] Data storage choice: decide when building the first pipeline.
+- [x] Data storage choice: **DuckDB**, one local file in `data/`, holding raw and adjusted daily bars ([decision 0003](decisions/0003-daily-bar-storage-duckdb.md)). Limit: one read-write process, so a future scheduler runs inside the API process, or we move to Postgres.
 
 ## 10. Security and legal rules (repo is public)
 
@@ -265,3 +265,4 @@ University library Bloomberg Terminal: use it to validate and compare against ou
 | 2026-12-10 | Secret guard: gitleaks via the pre-commit framework, pinned to v8.30.1 |
 | 2026-12-10 | Docs: few hand-written files (ADRs, devlog); generate reference from code; "definition of done" in CLAUDE.md |
 | 2026-12-10 | Market data: `MarketDataProvider` Protocol returning frozen dataclasses; snapshots on IEX, completed daily bars on SIP adjusted for splits and dividends; batches of 50 symbols (see [decision 0002](decisions/0002-market-data-provider-interface.md)) |
+| 2026-12-10 | Storage: DuckDB file (`data/green_bull.duckdb`); one `daily_bars` table keyed by symbol + date + adjustment, holding raw and adjusted bars; raw synced incrementally (7-day overlap), adjusted refreshed in full each run; raw SQL with bound parameters (see [decision 0003](decisions/0003-daily-bar-storage-duckdb.md)) |

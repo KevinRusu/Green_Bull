@@ -9,9 +9,13 @@ from pathlib import Path
 from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Repo-root `.env`, found relative to this file (not the working directory),
-# so it works no matter where the program is started from.
-ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+# Paths are found relative to this file (not the working directory), so they
+# work no matter where the program is started from.
+REPO_ROOT = Path(__file__).resolve().parents[2]
+ENV_FILE = REPO_ROOT / ".env"
+
+# data/ is git-ignored: market data must never be committed (ARCHITECTURE.md section 10).
+DEFAULT_DATABASE_PATH = REPO_ROOT / "data" / "green_bull.duckdb"
 
 # IBKR paper-trading ports: 7497 (TWS) and 4002 (IB Gateway). The live ports
 # (7496, 4001) are deliberately not allowed (CLAUDE.md hard rule).
@@ -40,6 +44,23 @@ class Settings(BaseSettings):
     ibkr_host: str = "127.0.0.1"
     ibkr_port: int = 7497
     ibkr_client_id: int = 1
+
+    # Local DuckDB file for stored market data (ADR 0003).
+    database_path: Path = DEFAULT_DATABASE_PATH
+
+    @field_validator("database_path", mode="before")
+    @classmethod
+    def empty_database_path_means_default(cls, value: object) -> object:
+        # `.env.example` ships `DATABASE_PATH=`; empty must not become Path("").
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return DEFAULT_DATABASE_PATH
+        return value
+
+    @field_validator("database_path")
+    @classmethod
+    def resolve_against_repo_root(cls, value: Path) -> Path:
+        # A relative path means "relative to the repo", never to the working folder.
+        return value if value.is_absolute() else REPO_ROOT / value
 
     @field_validator("alpaca_paper")
     @classmethod
