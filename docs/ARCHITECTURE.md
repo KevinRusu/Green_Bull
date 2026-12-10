@@ -29,6 +29,36 @@ A personal markets workstation that doubles as a portfolio project:
 | 4 | Trading engine on a paper account (Alpaca or IBKR, decided then; possibly both behind one broker interface) + public results tab |
 | 5+ | Replay mode for the public demo, a Rust backtester, new tabs |
 
+### Phase 1 (MVP) roadmap: one feature per step
+
+Each step is one prompt and touches 1–3 files. You review and commit after each step. Tick the box when it's done.
+
+| # | Feature | Files (roughly) | Needs keys? |
+|---|---|---|---|
+| [ ] 1 | **Secret guard:** gitleaks runs before every commit (pre-commit framework) | `.pre-commit-config.yaml` | No |
+| [ ] 2 | Python backend skeleton + settings loader that reads `.env` safely | `backend/pyproject.toml`, `backend/green_bull/settings.py` | No |
+| [ ] 3 | First data: fetch SPY's latest price from Alpaca (smoke test) | `backend/scripts/check_alpaca.py` | Alpaca |
+| [ ] 4 | Watchlist as a starting-data file (section 3) + loader | `backend/green_bull/watchlist.yaml` | No |
+| [ ] 5 | Market data service: snapshots + daily bars for the whole watchlist, behind a `MarketDataProvider` interface | 1–2 files + tests | Alpaca |
+| [ ] 6 | Storage for daily bars (database decided at this step) | 1–2 files | — |
+| [ ] 7 | API endpoint `/api/market/overview` (FastAPI) | 1–2 files | — |
+| — | **Layout session (separate chat):** sketch the dashboard | — | — |
+| [ ] 8 | Frontend skeleton: Next.js app with the empty layout | `frontend/…` | — |
+| [ ] 9 | Panel: indices and sectors | 1–2 components | — |
+| [ ] 10 | News: Alpaca news → API → news panel | a few files | Alpaca |
+| [ ] 11 | Calendar: FRED release dates + Finnhub earnings → agenda + countdown | a few files | FRED, Finnhub |
+| [ ] 12 | Polish: tests, GitHub Actions, CodeQL, README screenshots | — | — |
+
+**Prompt pattern for each step**
+
+```
+Step <N> of the MVP roadmap: <feature>.
+Goal: <what works afterwards, in one sentence>.
+Scope: <expected files>. Nothing beyond this step.
+First a short plan, then wait for my OK. After building: explain the key
+decisions, how to test it, and suggest a commit message. Do not commit.
+```
+
 ## 3. Market scope
 
 - **Primary:** US equities, indices and sectors (data, forecasting, trading).

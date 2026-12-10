@@ -31,6 +31,18 @@ A personal markets workstation: a daily and weekly dashboard of financial and ec
 cp .env.example .env   # then add your own API keys (never commit .env)
 ```
 
+## Development setup
+
+A [gitleaks](https://github.com/gitleaks/gitleaks) secret scan runs before every commit and blocks it if it finds an API key, token or password.
+
+```bash
+uv tool install pre-commit   # install the pre-commit tool (once per machine)
+pre-commit install           # activate the git hook (once per clone)
+pre-commit run --all-files   # optional: scan the whole repo now
+```
+
+The first run downloads and builds gitleaks into pre-commit's cache (about a minute); later runs are fast.
+
 ## Disclaimer
 
 For education and personal use only. Paper trading, **not investment advice**. Market data is subject to each provider's license and is not redistributed by this project.

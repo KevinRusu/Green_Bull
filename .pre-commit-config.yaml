@@ -1,0 +1,7 @@
+# Hooks that run automatically before every `git commit`.
+# Activate once per clone: `pre-commit install` (see README → Development setup).
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1 # pinned release; bump with `pre-commit autoupdate`
+    hooks:
+      - id: gitleaks # scans staged changes for secrets; blocks the commit on a finding
