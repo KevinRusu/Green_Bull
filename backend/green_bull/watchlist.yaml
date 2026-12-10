@@ -1,0 +1,61 @@
+# Starting watchlist (ARCHITECTURE.md section 3). The database owns it later.
+#
+# Sector stocks: the 5 largest companies by weight in each SPDR sector ETF,
+# from State Street's fund pages, as of 2026-12-09. Alphabet counts once
+# (GOOGL), although XLC holds two share classes. Weights shift, so re-check
+# about once a quarter.
+# Symbols use Alpaca's format (BRK.B).
+
+indices:            # live price comes from the ETF proxy
+  - {name: S&P 500, etf: SPY}
+  - {name: Dow Jones Industrial Average, etf: DIA}
+  - {name: Nasdaq-100, etf: QQQ}
+  - {name: Russell 2000, etf: IWM}
+
+end_of_day_indices: # not fetched from Alpaca; end-of-day data from FRED or CBOE later
+  - {name: VIX (volatility), symbol: VIX}
+
+sectors:
+  - name: Information Technology
+    etf: XLK
+    stocks: [AAPL, MSFT, NVDA, AVGO, AMD]
+  - name: Communication Services
+    etf: XLC
+    stocks: [META, GOOGL, APP, DIS, TTWO]
+  - name: Consumer Discretionary
+    etf: XLY
+    stocks: [AMZN, TSLA, HD, MCD, TJX]
+  - name: Consumer Staples
+    etf: XLP
+    stocks: [WMT, COST, PG, KO, PM]
+  - name: Health Care
+    etf: XLV
+    stocks: [LLY, JNJ, ABBV, MRK, UNH]
+  - name: Financials
+    etf: XLF
+    stocks: [BRK.B, JPM, V, MA, BAC]
+  - name: Energy
+    etf: XLE
+    stocks: [XOM, CVX, COP, WMB, PSX]
+  - name: Industrials
+    etf: XLI
+    stocks: [GE, RTX, CAT, GEV, UNP]
+  - name: Materials
+    etf: XLB
+    stocks: [LIN, NEM, VMC, ECL, SHW]
+  - name: Utilities
+    etf: XLU
+    stocks: [NEE, SO, DUK, CEG, AEP]
+  - name: Real Estate
+    etf: XLRE
+    stocks: [WELL, PLD, EQIX, AMT, PSA]
+
+global_etfs:
+  - {name: Japan, symbol: EWJ}
+  - {name: China, symbol: FXI}
+  - {name: Europe, symbol: VGK}
+  - {name: Germany, symbol: EWG}
+  - {name: Emerging markets, symbol: EEM}
+  - {name: US dollar, symbol: UUP}
+# Later steps add the rest of the global panel (not Alpaca symbols):
+# FX (EUR/USD, USD/JPY), rates (US 2y/10y, Bund), commodities (oil, gold, copper).
