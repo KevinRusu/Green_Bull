@@ -39,7 +39,7 @@ Each step is one prompt and touches 1–3 files. You review and commit after eac
 | [x] 2 | Python backend skeleton + settings loader that reads `.env` safely | `backend/pyproject.toml`, `backend/green_bull/settings.py` | No |
 | [x] 3 | First data: fetch SPY's latest price from Alpaca (smoke test). Free plan = IEX feed only, so the price can differ slightly from the consolidated price | `backend/scripts/check_alpaca.py` | Alpaca |
 | [x] 4 | Watchlist as a starting-data file (section 3) + loader | `backend/green_bull/watchlist.yaml`, `watchlist.py` | No |
-| [ ] 5 | Market data service: snapshots + daily bars for the whole watchlist, behind a `MarketDataProvider` interface | 1–2 files + tests | Alpaca |
+| [x] 5 | Market data service: snapshots + daily bars for the whole watchlist, behind a `MarketDataProvider` interface | 1–2 files + tests | Alpaca |
 | [ ] 6 | Storage for daily bars (database decided at this step) | 1–2 files | — |
 | [ ] 7 | API endpoint `/api/market/overview` (FastAPI) | 1–2 files | — |
 | — | **Layout session (separate chat):** sketch the dashboard | — | — |
@@ -130,7 +130,7 @@ Live streaming must still respect IBKR's limit of about 100 live lines: stocks b
 
 | Need | Source | Cost | Notes |
 |---|---|---|---|
-| Prices, MVP (phase 1) | **Alpaca** (paper account): daily and minute history since about 2016; multi-symbol snapshots; IEX stream (30 symbols) | $0 | Simple web API, no gateway |
+| Prices, MVP (phase 1) | **Alpaca** (paper account): daily and minute history since about 2016; multi-symbol snapshots; IEX stream (30 symbols) | $0 | Simple web API, no gateway. Free plan: real-time is IEX only; historical SIP is allowed except the latest 15 min, so daily bars use SIP |
 | Live quotes, phase 2 (private only) | **IBKR**: "US Real-Time Non Consolidated Streaming Quotes", IDEALPRO FX | $0 (fee waived) | Needs the API acknowledgement plus non-professional and non-commercial status; accessed through IB Gateway and `ib_async` |
 | Backup prices | Finnhub, IBKR delayed | $0 | Check the display terms of each |
 | Macro series and release calendar | **FRED** | $0 | |
@@ -264,3 +264,4 @@ University library Bloomberg Terminal: use it to validate and compare against ou
 | 2026-12-10 | Backend API: FastAPI (see [decision 0001](decisions/0001-use-fastapi-for-the-backend-api.md)) |
 | 2026-12-10 | Secret guard: gitleaks via the pre-commit framework, pinned to v8.30.1 |
 | 2026-12-10 | Docs: few hand-written files (ADRs, devlog); generate reference from code; "definition of done" in CLAUDE.md |
+| 2026-12-10 | Market data: `MarketDataProvider` Protocol returning frozen dataclasses; snapshots on IEX, completed daily bars on SIP adjusted for splits and dividends; batches of 50 symbols (see [decision 0002](decisions/0002-market-data-provider-interface.md)) |
