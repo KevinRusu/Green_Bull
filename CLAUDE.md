@@ -8,6 +8,15 @@ Green Bull: a markets dashboard → volatility forecasting → paper trading. Re
 - Before a new feature: a short plan (files touched, libraries, open questions). Ask when a choice is the owner's to make.
 - Record significant technical choices as short decision records in `docs/decisions/`, and log them in the ARCHITECTURE.md decision log.
 - **Never run `git commit` or `git push`.** The owner commits. Suggest a commit message instead.
+- **Explain with trade-offs.** When a tool, library or engineering idea comes up, give its pros, cons and the alternatives, not just the pick. The owner is learning software engineering, finance, economics, algorithmic trading and research.
+- **Test first for logic** (settings, return and volatility maths, backtester): write a failing test, then the code. No forced tests for exploratory notebooks.
+
+## Definition of done (every step)
+1. Tests pass (where the step has logic).
+2. The roadmap box in ARCHITECTURE.md is ticked.
+3. A decision record in `docs/decisions/` plus a decision-log row, if we made a significant technical choice.
+4. Any README or ARCHITECTURE.md text that is now wrong is fixed. Generate reference docs from code (FastAPI `/docs`, `.env.example`) instead of hand-writing them.
+5. At the end of a build day, on request ("wrap up"): draft `docs/devlog/YYYY-MM-DD.md` (what we did, tools chosen and why, trade-offs, what was learned, open questions, next step).
 
 ## Hard rules (security and licensing)
 - Secrets only in `.env` (git-ignored). Add new keys to `.env.example` with empty values.

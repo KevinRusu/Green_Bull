@@ -24,6 +24,8 @@ A personal markets workstation: a daily and weekly dashboard of financial and ec
 
 - [Architecture and decision log](docs/ARCHITECTURE.md)
 - [Research: news sources](docs/research/news-sources.md)
+- [Decision records](docs/decisions/): why we chose each tool
+- [Devlog](docs/devlog/): what we did each build day
 
 ## Setup
 

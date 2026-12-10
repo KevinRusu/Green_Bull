@@ -35,7 +35,7 @@ Each step is one prompt and touches 1–3 files. You review and commit after eac
 
 | # | Feature | Files (roughly) | Needs keys? |
 |---|---|---|---|
-| [ ] 1 | **Secret guard:** gitleaks runs before every commit (pre-commit framework) | `.pre-commit-config.yaml` | No |
+| [x] 1 | **Secret guard:** gitleaks runs before every commit (pre-commit framework) | `.pre-commit-config.yaml` | No |
 | [ ] 2 | Python backend skeleton + settings loader that reads `.env` safely | `backend/pyproject.toml`, `backend/green_bull/settings.py` | No |
 | [ ] 3 | First data: fetch SPY's latest price from Alpaca (smoke test) | `backend/scripts/check_alpaca.py` | Alpaca |
 | [ ] 4 | Watchlist as a starting-data file (section 3) + loader | `backend/green_bull/watchlist.yaml` | No |
@@ -259,3 +259,6 @@ University library Bloomberg Terminal: use it to validate and compare against ou
 | 2026-12-10 | MVP: good-looking dashboard using several APIs and libraries; expand later |
 | 2026-12-10 | Providers by phase: Alpaca for the MVP (prices, history, news); IBKR as the main live source from phase 2; broker for trading decided in phase 4 |
 | 2026-12-10 | Career goal broad (fintech, finance, software): the project deliberately covers data engineering, ML, quant and software |
+| 2026-12-10 | Backend API: FastAPI (see [decision 0001](decisions/0001-use-fastapi-for-the-backend-api.md)) |
+| 2026-12-10 | Secret guard: gitleaks via the pre-commit framework, pinned to v8.30.1 |
+| 2026-12-10 | Docs: few hand-written files (ADRs, devlog); generate reference from code; "definition of done" in CLAUDE.md |
