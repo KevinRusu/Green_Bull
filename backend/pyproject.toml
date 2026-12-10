@@ -1,0 +1,21 @@
+[project]
+name = "green-bull-backend"
+version = "0.1.0"
+description = "Green Bull backend: data ingestion and API"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic-settings>=2.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
+
+[tool.uv]
+# An application, not a library: install the dependencies but not the package itself.
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]  # lets tests do `from green_bull.settings import Settings`
