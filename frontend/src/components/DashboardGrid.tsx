@@ -3,12 +3,14 @@ import { DASHBOARD_LAYOUT, PANELS, type PanelId } from "@/lib/dashboard";
 import { placePanel } from "@/lib/grid";
 import { IndicesPanel } from "./IndicesPanel";
 import { Panel, PanelEmpty } from "./Panel";
+import { SectorsPanel } from "./SectorsPanel";
 
 /** Panels that have content so far; the others show their empty state. */
 const PANEL_CONTENT: Partial<
   Record<PanelId, { Content: ComponentType; titleHidden: boolean }>
 > = {
   indices: { Content: IndicesPanel, titleHidden: true },
+  sectors: { Content: SectorsPanel, titleHidden: false },
 };
 
 /**

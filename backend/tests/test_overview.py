@@ -104,7 +104,12 @@ def store(tmp_path):
 
 
 def quotes(overview: MarketOverview):
-    return {q.symbol: q for q in overview.indices + overview.sectors}
+    """Every quote by symbol: indices, sector ETFs and the sectors' stocks."""
+    stocks = [stock for sector in overview.sectors for stock in sector.stocks]
+    return {q.symbol: q for q in overview.indices + overview.sectors + stocks}
+
+
+ALL_SYMBOLS = ("SPY", "QQQ", "XLK", "AAPL", "XLE", "XOM")
 
 
 # ---------------------------------------------------------------- the happy path
@@ -147,13 +152,69 @@ def test_response_carries_clock_data_source_and_as_of(store):
     assert overview.as_of == TRADE_TIME  # the newest trade time among the quotes
 
 
-def test_provider_is_asked_once_for_exactly_the_index_and_sector_etfs(store):
+def test_provider_is_asked_once_for_indices_sector_etfs_and_their_stocks(store):
     provider = FakeProvider()
 
     build_overview(small_watchlist(), provider, store, NOW)
 
-    # Not the stocks, not the global ETFs, not VIX.
-    assert provider.calls == [("SPY", "QQQ", "XLK", "XLE")]
+    # One call, in watchlist order (each sector ETF, then its stocks).
+    # Not the global ETFs, not VIX. The provider splits it into batches of 50.
+    assert provider.calls == [("SPY", "QQQ", "XLK", "AAPL", "XLE", "XOM")]
+
+
+# ---------------------------------------------------------------- sector stocks
+
+
+def test_each_sector_carries_its_stocks_in_watchlist_order_named_by_ticker(store):
+    watchlist = small_watchlist()
+    watchlist.sectors[0].stocks.append("MSFT")
+
+    overview = build_overview(watchlist, FakeProvider(), store, NOW)
+
+    assert [[(q.symbol, q.name) for q in s.stocks] for s in overview.sectors] == [
+        [("AAPL", "AAPL"), ("MSFT", "MSFT")],  # no company names in the watchlist yet
+        [("XOM", "XOM")],
+    ]
+
+
+def test_stock_gets_live_price_and_history_like_an_etf(store):
+    store_closes(store, "AAPL", [198.0, 200.0])
+    provider = FakeProvider({"AAPL": snapshot("AAPL", price=203.0, previous_close=200.0)})
+
+    aapl = quotes(build_overview(small_watchlist(), provider, store, NOW))["AAPL"]
+
+    assert aapl.price == 203.0
+    assert aapl.price_source == "live"
+    assert aapl.change_pct == pytest.approx(1.5)
+    assert [p.close for p in aapl.history] == [198.0, 200.0]
+
+
+def test_stock_without_snapshot_falls_back_to_last_close(store):
+    store_closes(store, "XOM", [100.0, 98.0])
+
+    xom = quotes(build_overview(small_watchlist(), FakeProvider(), store, NOW))["XOM"]
+
+    assert xom.price == 98.0
+    assert xom.price_source == "last_close"
+    assert xom.change_pct == -2.0
+
+
+def test_stock_with_no_data_is_all_null_and_listed_in_notes(store):
+    overview = build_overview(small_watchlist(), FakeProvider(), store, NOW)
+
+    xom = quotes(overview)["XOM"]
+    assert xom.price is None and xom.price_source is None and xom.history == []
+    assert any(note.startswith("No price for:") and "XOM" in note for note in overview.notes)
+
+
+def test_as_of_counts_stock_trades_too(store):
+    later = TRADE_TIME + timedelta(seconds=2)
+    provider = FakeProvider({
+        "SPY": snapshot("SPY", 101.0),
+        "AAPL": Snapshot(symbol="AAPL", price=203.0, as_of=later, previous_close=200.0),
+    })
+
+    assert build_overview(small_watchlist(), provider, store, NOW).as_of == later
 
 
 # ---------------------------------------------------------------- history
@@ -226,10 +287,11 @@ def test_symbol_with_no_data_anywhere_is_all_null_and_listed_in_notes(store):
 
 
 def test_empty_store_still_serves_live_prices_and_says_history_is_missing(store):
-    provider = FakeProvider({s: snapshot(s, 101.0) for s in ("SPY", "QQQ", "XLK", "XLE")})
+    provider = FakeProvider({s: snapshot(s, 101.0) for s in ALL_SYMBOLS})
 
     overview = build_overview(small_watchlist(), provider, store, NOW)
 
+    assert len(quotes(overview)) == len(ALL_SYMBOLS)
     assert all(q.price == 101.0 and q.history == [] for q in quotes(overview).values())
     assert any("No stored history" in note for note in overview.notes)
 
@@ -267,9 +329,9 @@ def test_no_live_data_provider_gives_no_as_of_and_a_note(store):
 
 
 def test_a_complete_overview_has_no_notes(store):
-    for symbol in ("SPY", "QQQ", "XLK", "XLE"):
+    for symbol in ALL_SYMBOLS:
         store_closes(store, symbol, [99.0, 100.0])
-    provider = FakeProvider({s: snapshot(s, 101.0) for s in ("SPY", "QQQ", "XLK", "XLE")})
+    provider = FakeProvider({s: snapshot(s, 101.0) for s in ALL_SYMBOLS})
 
     assert build_overview(small_watchlist(), provider, store, NOW).notes == []
 
@@ -277,11 +339,15 @@ def test_a_complete_overview_has_no_notes(store):
 def test_json_uses_null_for_missing_values_and_keeps_every_key(store):
     overview = build_overview(small_watchlist(), FakeProvider(), store, NOW)
 
-    spy = overview.model_dump(mode="json")["indices"][0]
+    body = overview.model_dump(mode="json")
+    spy, xlk = body["indices"][0], body["sectors"][0]
 
+    quote_keys = {"symbol", "name", "price", "price_source", "price_time",
+                  "previous_close", "change", "change_pct", "history"}
     assert spy["price"] is None
-    assert set(spy) == {"symbol", "name", "price", "price_source", "price_time",
-                        "previous_close", "change", "change_pct", "history"}
+    assert set(spy) == quote_keys
+    assert set(xlk) == quote_keys | {"stocks"}  # a sector is a quote plus its stocks
+    assert set(xlk["stocks"][0]) == quote_keys  # stocks have no nested "stocks"
 
 
 # ---------------------------------------------------------------- the snapshot cache

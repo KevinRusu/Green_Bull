@@ -101,14 +101,34 @@ export function changeText(changePct: number | null): {
   text: string;
   tone: Tone;
 } {
-  if (changePct === null) return { text: DASH, tone: "none" };
-  const digits = formatNumber(Math.abs(changePct)); // unsigned, rounded
-  if (Number(digits.replace(/,/g, "")) === 0) {
-    return { text: `◆ ±${digits} %`, tone: "flat" };
-  }
+  const signed = signedPctText(changePct);
+  if (changePct === null) return { text: signed, tone: "none" };
+  if (printedPct(changePct) === 0) return { text: `◆ ${signed}`, tone: "flat" };
   return changePct > 0
-    ? { text: `▲ +${digits} %`, tone: "up" }
-    : { text: `▼ ${MINUS}${digits} %`, tone: "down" };
+    ? { text: `▲ ${signed}`, tone: "up" }
+    : { text: `▼ ${signed}`, tone: "down" };
+}
+
+/**
+ * A change in percent as it is printed, back as a number: rounded to 2 decimals,
+ * with the same rounding as the text (0.249 → 0.25; −0.004 → 0).
+ *
+ * Shared by changeText and the heat grid's bins, so a cell's colour is decided by
+ * the very number the cell shows: two cells that both print "+0.25 %" can never
+ * get different colours.
+ */
+export function printedPct(changePct: number): number {
+  const magnitude = Number(formatNumber(Math.abs(changePct)).replace(/,/g, ""));
+  return changePct < 0 && magnitude !== 0 ? -magnitude : magnitude;
+}
+
+/** A change in percent without an arrow: "+0.62 %", "−0.37 %", "±0.00 %"; null → "—". */
+export function signedPctText(changePct: number | null): string {
+  if (changePct === null) return DASH;
+  const digits = formatNumber(Math.abs(changePct)); // unsigned, rounded
+  const printed = printedPct(changePct);
+  if (printed === 0) return `±${digits} %`;
+  return printed > 0 ? `+${digits} %` : `${MINUS}${digits} %`;
 }
 
 const MONTHS = [
