@@ -42,7 +42,7 @@ export function PanelEmpty({
   roadmapStep,
 }: {
   placeholder: string;
-  roadmapStep: number | null;
+  roadmapStep: string | null;
 }) {
   return (
     <div className="flex h-full flex-col justify-center gap-0.5">

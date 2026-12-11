@@ -1,10 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
 import { DASHBOARD_LAYOUT, PANELS } from "../src/lib/dashboard";
 import { GRID_COLUMNS } from "../src/lib/grid";
+import { OVERVIEW } from "./fixtures/overview";
+import { mockApi } from "./mockApi";
 
 // Shell sizes from docs/design/dashboard-layout.md, section 2.
 const ROW_HEIGHT = 40;
 const GAP = 10;
+
+// Invented data only: these tests never reach the real API (ARCHITECTURE.md §5).
+test.beforeEach(async ({ page }) => {
+  await mockApi(page, OVERVIEW);
+});
 
 /** The rendered box of every panel, in DASHBOARD_LAYOUT (reading) order. */
 async function panelBoxes(page: Page) {

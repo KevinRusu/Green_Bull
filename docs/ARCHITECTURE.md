@@ -44,7 +44,10 @@ Each step is one prompt and touches 1–3 files. You review and commit after eac
 | [x] 7 | API endpoint `/api/market/overview` (FastAPI) | `overview.py`, `api.py` + tests | — |
 | [x] — | **Layout session (separate chat):** sketch the dashboard → [design/dashboard-layout.md](design/dashboard-layout.md) | `docs/design/` | — |
 | [x] 8 | Frontend skeleton: Next.js app with the empty layout | `frontend/…` | — |
-| [ ] 9 | Panel: indices and sectors | 1–2 components | — |
+| [x] 9a | Data plumbing: the frontend polls `/api/market/overview` through a local proxy; the top line shows freshness (`as_of`) and data notes, the footer shows `data_source` | proxy config, generated API types, polling hook, display rules + tests | — |
+| [ ] 9b | Panel: indices (tiles, change with sign and arrow, sparklines) | 1–2 components + tests | — |
+| [ ] 9c | Panel: sector heat grid (sector ETFs; stock cells once the API serves them) | 1–2 components + tests | — |
+| [ ] 9d | Market session: the API serves open / closed / closes-in (Alpaca's market clock, verify on its docs); the top line shows the session and "⚠ Delayed" when `as_of` is over 60 s old during the session | `overview.py` or a new endpoint, `display.ts` + tests | Alpaca |
 | [ ] 10 | News: Alpaca news → API → news panel | a few files | Alpaca |
 | [ ] 11 | Calendar: FRED release dates + Finnhub earnings → agenda + countdown | a few files | FRED, Finnhub |
 | [ ] 12 | Polish: tests, GitHub Actions, CodeQL, README screenshots | — | — |
@@ -269,3 +272,4 @@ University library Bloomberg Terminal: use it to validate and compare against ou
 | 2026-12-10 | API: plain `def` FastAPI endpoint with an app factory; 10 s in-memory snapshot cache; per-request read-only DuckDB connection; missing data degrades to stored closes plus `notes`; loopback only with a host guard (see [decision 0004](decisions/0004-api-snapshot-cache-and-duckdb-access.md)) |
 | 2026-12-10 | Dashboard layout: variant C "Workstation": left rail; index strip, sector × stock heat grid, global context, next event, today, news on a 12-column grid placed from a layout array (react-grid-layout shape); dim dark theme; red/green tuned for colour-blind readers plus sign and arrow; freshness from `as_of`; source and disclaimer footer on every page (see [design](design/dashboard-layout.md)) |
 | 2026-12-10 | Frontend: Next.js 16 + React 19 + TypeScript 5.9 in `frontend/`, pnpm 12 (dependency install scripts off, 1-day release age), Node 26 LTS; Tailwind CSS v4 with the design tokens in `@theme` and Tailwind's defaults off; IBM Plex via `next/font`; inline SVG icons; tested `placePanel` → CSS variables, array order = reading order; Vitest for logic, Playwright for layout geometry (no page scroll at 1440×790); ESLint + Prettier; dev and start bound to 127.0.0.1 (see [decision 0005](decisions/0005-frontend-toolchain-and-styling.md)) |
+| 2026-12-10 | Frontend data: Next.js `rewrites` proxy `/api/*` → FastAPI on loopback (passes the host guard); types generated with openapi-typescript (`pnpm api:types`, committed); TanStack Query polls every 15 s and keeps the last data on errors; New York time via `Intl`; neutral freshness text until the API serves the market session; tests mock the API with invented data (see [decision 0006](decisions/0006-frontend-data-fetching.md)) |

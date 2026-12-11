@@ -130,6 +130,8 @@ ARCHITECTURE.md §7 fixes Next.js + React + TypeScript and lightweight-charts. T
 
 > **Decided in step 8:** see [decision 0005](../decisions/0005-frontend-toolchain-and-styling.md). Styling went to **Tailwind CSS v4** (tokens in `@theme`), not the CSS Modules lean below; the other step-8 rows follow the lean.
 
+> **Decided in step 9a:** see [decision 0006](../decisions/0006-frontend-data-fetching.md). Polling: TanStack Query; API types: openapi-typescript; reaching the API: Next.js rewrites; New York time: `Intl`. Sparklines and the heat grid stay for 9b and 9c.
+
 | Design need | Candidates | Lean | Decide in |
 |---|---|---|---|
 | Styling and tokens (section 5) | **CSS Modules + a `tokens.css` of CSS variables** · Tailwind CSS (tokens in its theme) · CSS-in-JS (runtime cost, awkward with React Server Components) | CSS Modules: the tokens map 1:1, no build plugin, plain CSS to learn. Tailwind is faster to write and very common in Next.js jobs. | Step 8 (decision record) |
@@ -152,7 +154,7 @@ ARCHITECTURE.md §7 fixes Next.js + React + TypeScript and lightweight-charts. T
 |---|---|---|
 | Sector stocks (55 symbols) for the heat grid | Extend `/api/market/overview` with each sector's `stocks` (same `Quote` shape) | 15 + 55 = 70 symbols: two snapshot batches of 50 (ADR 0002). Step 9. |
 | VIX | FRED (end of day) or CBOE | `end_of_day_indices` in `watchlist.yaml` already lists it. |
-| Market session (open / closed / closes in) | Alpaca's market clock and calendar endpoints (verify on Alpaca's docs) | Needed for "Delayed" vs "Closed". |
+| Market session (open / closed / closes in) | Alpaca's market clock and calendar endpoints (verify on Alpaca's docs) | Needed for "Delayed" vs "Closed". Roadmap step 9d; until then the top line shows neutral freshness (ADR 0006). |
 | Calendar (`next`, `today`) | FRED release dates + Finnhub earnings | Step 11. |
 | News | Alpaca News (Benzinga) + primary-source RSS | Step 10. Headlines are untrusted input: render as text, never as HTML. |
 | Global context | ETFs from Alpaca; rates and FX from FRED | **No roadmap step yet**: propose one after step 11. |
