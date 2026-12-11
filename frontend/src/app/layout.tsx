@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Sans_Condensed } from "next/font/google";
+import { Providers } from "@/components/Providers";
 import { Rail } from "@/components/Rail";
 import { Footer } from "@/components/Shell";
 import "./globals.css";
@@ -33,10 +34,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="bg-page font-sans text-base text-ink antialiased">
         <div className="flex min-h-dvh">
           <Rail />
-          <div className="flex min-w-0 flex-1 flex-col">
-            {children}
-            <Footer />
-          </div>
+          <Providers>
+            <div className="flex min-w-0 flex-1 flex-col">
+              {children}
+              <Footer />
+            </div>
+          </Providers>
         </div>
       </body>
     </html>

@@ -16,5 +16,8 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // The /api proxy points at a closed port (9, "discard"), baked in by `next build`:
+    // even a request the tests forget to mock cannot reach the real backend.
+    env: { API_ORIGIN: "http://127.0.0.1:9" },
   },
 });

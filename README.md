@@ -2,7 +2,7 @@
 
 A personal markets workstation: a daily and weekly dashboard of financial and economic news, events and prices, growing into volatility forecasting and algorithmic paper trading.
 
-> **Status:** early stage. The backend (settings, watchlist, market data service, local storage for daily bars, the first API endpoint), the dashboard layout and the empty frontend shell are done; the indices and sectors panel is next. See the roadmap in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+> **Status:** early stage. The backend (settings, watchlist, market data service, local storage for daily bars, the first API endpoint), the dashboard layout and the frontend shell, which polls the API and shows how fresh the prices are, are done; the indices panel is next. See the roadmap in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Planned features
 
@@ -89,7 +89,16 @@ pnpm test                               # unit tests (Vitest)
 pnpm lint && pnpm typecheck && pnpm format:check
 ```
 
-Browser tests (Playwright) build the app and check the layout: no page scroll at 1440×790, every panel where the layout array puts it, one column below 1200 px. They save screenshots to `frontend/test-results/` (git-ignored). Today the screenshots show only placeholders; once panels show Alpaca data, they must not be published (see ARCHITECTURE.md §5).
+The dashboard calls `/api/...` on its own server, and Next.js forwards those requests to the API at `http://127.0.0.1:8000` (set `API_ORIGIN` to change it). Run the API (above) and `pnpm dev` side by side. It polls every 15 s; the top line shows how fresh the prices are and a "⚠ N data notes" button when the API reports problems; the footer names the data source. With the API stopped, the top line says "⚠ API unreachable".
+
+The TypeScript types for the API are generated from FastAPI's schema, never written by hand. After changing a response model in the backend, regenerate them with the API running, and commit the result:
+
+```bash
+cd frontend
+pnpm api:types                          # writes src/lib/api/schema.d.ts from http://127.0.0.1:8000/openapi.json
+```
+
+Browser tests (Playwright) build the app and check the layout (no page scroll at 1440×790, every panel where the layout array puts it, one column below 1200 px) and the status line (freshness, data notes, API unreachable). They never call the real API: every `/api/` request is answered in the browser with invented data from `frontend/e2e/fixtures/`, and the test build points the proxy at a closed port. They save screenshots to `frontend/test-results/` (git-ignored); these show only invented data. Never publish a screenshot of the app running against the real API (see ARCHITECTURE.md §5).
 
 ```bash
 cd frontend

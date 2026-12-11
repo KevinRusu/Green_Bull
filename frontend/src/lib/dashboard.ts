@@ -27,8 +27,8 @@ export type PanelInfo = {
   title: string;
   /** What the panel will show, for its empty state. */
   placeholder: string;
-  /** The roadmap step that fills the panel (ARCHITECTURE.md §2), or null if none yet. */
-  roadmapStep: number | null;
+  /** The roadmap step that fills the panel (ARCHITECTURE.md §2), such as "9b", or null if none yet. */
+  roadmapStep: string | null;
 };
 
 export const PANELS: Record<PanelId, PanelInfo> = {
@@ -36,13 +36,13 @@ export const PANELS: Record<PanelId, PanelInfo> = {
     title: "Major indices",
     placeholder:
       "S&P 500, Dow, Nasdaq-100 and Russell 2000 (ETF proxies) plus VIX, each with a 30-day sparkline.",
-    roadmapStep: 9,
+    roadmapStep: "9b",
   },
   sectors: {
     title: "Sectors and their largest stocks",
     placeholder:
       "Heat grid: the 11 GICS sectors, each with its sector ETF and 5 largest stocks.",
-    roadmapStep: 9,
+    roadmapStep: "9c",
   },
   global: {
     title: "Global context",
@@ -52,16 +52,16 @@ export const PANELS: Record<PanelId, PanelInfo> = {
   next: {
     title: "Next high-importance event",
     placeholder: "Countdown to the next high-tier event.",
-    roadmapStep: 11,
+    roadmapStep: "11",
   },
   today: {
     title: "Today",
     placeholder: "Today's agenda in New York time, with actual and consensus.",
-    roadmapStep: 11,
+    roadmapStep: "11",
   },
   news: {
     title: "News",
     placeholder: "Headlines, newest first, with source and tickers.",
-    roadmapStep: 10,
+    roadmapStep: "10",
   },
 };
