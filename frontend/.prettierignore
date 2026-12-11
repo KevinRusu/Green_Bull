@@ -1,0 +1,7 @@
+# Prettier reads ignore files only from this folder, not the repo-root .gitignore.
+pnpm-lock.yaml
+.next/
+out/
+next-env.d.ts
+test-results/
+playwright-report/

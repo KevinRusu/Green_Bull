@@ -43,7 +43,7 @@ Each step is one prompt and touches 1–3 files. You review and commit after eac
 | [x] 6 | Storage for daily bars: DuckDB file in `data/`, raw + adjusted, idempotent upserts | `bar_store.py`, `bar_sync.py` + tests | Alpaca (backfill only) |
 | [x] 7 | API endpoint `/api/market/overview` (FastAPI) | `overview.py`, `api.py` + tests | — |
 | [x] — | **Layout session (separate chat):** sketch the dashboard → [design/dashboard-layout.md](design/dashboard-layout.md) | `docs/design/` | — |
-| [ ] 8 | Frontend skeleton: Next.js app with the empty layout | `frontend/…` | — |
+| [x] 8 | Frontend skeleton: Next.js app with the empty layout | `frontend/…` | — |
 | [ ] 9 | Panel: indices and sectors | 1–2 components | — |
 | [ ] 10 | News: Alpaca news → API → news panel | a few files | Alpaca |
 | [ ] 11 | Calendar: FRED release dates + Finnhub earnings → agenda + countdown | a few files | FRED, Finnhub |
@@ -190,7 +190,7 @@ University library Bloomberg Terminal: use it to validate and compare against ou
 
 | Layer | Choice | Why |
 |---|---|---|
-| Frontend | Next.js + React + TypeScript | Industry standard; typed UI |
+| Frontend | Next.js + React + TypeScript, Tailwind CSS v4 holding the design tokens; pnpm (see [decision 0005](decisions/0005-frontend-toolchain-and-styling.md)) | Industry standard; typed UI |
 | Charts | TradingView `lightweight-charts` (financial charts), a general charting library for the rest | Professional-looking price charts, open source |
 | Backend API | Python + FastAPI | Same language as data and ML; async; generates docs automatically |
 | Database | **DuckDB** (local file in `data/`, see [decision 0003](decisions/0003-daily-bar-storage-duckdb.md)); Postgres if we outgrow one writer process | Fast time-series analytics, zero setup; data is private anyway (§5) |
@@ -268,3 +268,4 @@ University library Bloomberg Terminal: use it to validate and compare against ou
 | 2026-12-10 | Storage: DuckDB file (`data/green_bull.duckdb`); one `daily_bars` table keyed by symbol + date + adjustment, holding raw and adjusted bars; raw synced incrementally (7-day overlap), adjusted refreshed in full each run; raw SQL with bound parameters (see [decision 0003](decisions/0003-daily-bar-storage-duckdb.md)) |
 | 2026-12-10 | API: plain `def` FastAPI endpoint with an app factory; 10 s in-memory snapshot cache; per-request read-only DuckDB connection; missing data degrades to stored closes plus `notes`; loopback only with a host guard (see [decision 0004](decisions/0004-api-snapshot-cache-and-duckdb-access.md)) |
 | 2026-12-10 | Dashboard layout: variant C "Workstation": left rail; index strip, sector × stock heat grid, global context, next event, today, news on a 12-column grid placed from a layout array (react-grid-layout shape); dim dark theme; red/green tuned for colour-blind readers plus sign and arrow; freshness from `as_of`; source and disclaimer footer on every page (see [design](design/dashboard-layout.md)) |
+| 2026-12-10 | Frontend: Next.js 16 + React 19 + TypeScript 5.9 in `frontend/`, pnpm 12 (dependency install scripts off, 1-day release age), Node 26 LTS; Tailwind CSS v4 with the design tokens in `@theme` and Tailwind's defaults off; IBM Plex via `next/font`; inline SVG icons; tested `placePanel` → CSS variables, array order = reading order; Vitest for logic, Playwright for layout geometry (no page scroll at 1440×790); ESLint + Prettier; dev and start bound to 127.0.0.1 (see [decision 0005](decisions/0005-frontend-toolchain-and-styling.md)) |
