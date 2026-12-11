@@ -42,7 +42,7 @@ Each step is one prompt and touches 1–3 files. You review and commit after eac
 | [x] 5 | Market data service: snapshots + daily bars for the whole watchlist, behind a `MarketDataProvider` interface | 1–2 files + tests | Alpaca |
 | [x] 6 | Storage for daily bars: DuckDB file in `data/`, raw + adjusted, idempotent upserts | `bar_store.py`, `bar_sync.py` + tests | Alpaca (backfill only) |
 | [x] 7 | API endpoint `/api/market/overview` (FastAPI) | `overview.py`, `api.py` + tests | — |
-| — | **Layout session (separate chat):** sketch the dashboard | — | — |
+| [x] — | **Layout session (separate chat):** sketch the dashboard → [design/dashboard-layout.md](design/dashboard-layout.md) | `docs/design/` | — |
 | [ ] 8 | Frontend skeleton: Next.js app with the empty layout | `frontend/…` | — |
 | [ ] 9 | Panel: indices and sectors | 1–2 components | — |
 | [ ] 10 | News: Alpaca news → API → news panel | a few files | Alpaca |
@@ -220,7 +220,7 @@ University library Bloomberg Terminal: use it to validate and compare against ou
 - [x] Target role: broad (fintech, finance, software); use the project to explore.
 - [x] WRDS: not available for now. Historical intraday data for realized volatility comes from Alpaca's free historical minute bars (since about 2016) and IBKR history.
 - [x] Public GitHub repo from day one, under the security rules in section 10.
-- [ ] Dashboard layout: sketch it in a separate session. Later: drag-and-drop widgets (e.g. `react-grid-layout`).
+- [x] Dashboard layout: variant C "Workstation" ([design](design/dashboard-layout.md)). Left rail, a 12-column grid placed from a layout array in `react-grid-layout`'s shape (drag-and-drop later swaps the renderer), dark, finance red/green tuned for colour-blind readers.
 - [x] Data storage choice: **DuckDB**, one local file in `data/`, holding raw and adjusted daily bars ([decision 0003](decisions/0003-daily-bar-storage-duckdb.md)). Limit: one read-write process, so a future scheduler runs inside the API process, or we move to Postgres.
 
 ## 10. Security and legal rules (repo is public)
@@ -267,3 +267,4 @@ University library Bloomberg Terminal: use it to validate and compare against ou
 | 2026-12-10 | Market data: `MarketDataProvider` Protocol returning frozen dataclasses; snapshots on IEX, completed daily bars on SIP adjusted for splits and dividends; batches of 50 symbols (see [decision 0002](decisions/0002-market-data-provider-interface.md)) |
 | 2026-12-10 | Storage: DuckDB file (`data/green_bull.duckdb`); one `daily_bars` table keyed by symbol + date + adjustment, holding raw and adjusted bars; raw synced incrementally (7-day overlap), adjusted refreshed in full each run; raw SQL with bound parameters (see [decision 0003](decisions/0003-daily-bar-storage-duckdb.md)) |
 | 2026-12-10 | API: plain `def` FastAPI endpoint with an app factory; 10 s in-memory snapshot cache; per-request read-only DuckDB connection; missing data degrades to stored closes plus `notes`; loopback only with a host guard (see [decision 0004](decisions/0004-api-snapshot-cache-and-duckdb-access.md)) |
+| 2026-12-10 | Dashboard layout: variant C "Workstation": left rail; index strip, sector × stock heat grid, global context, next event, today, news on a 12-column grid placed from a layout array (react-grid-layout shape); dim dark theme; red/green tuned for colour-blind readers plus sign and arrow; freshness from `as_of`; source and disclaimer footer on every page (see [design](design/dashboard-layout.md)) |
