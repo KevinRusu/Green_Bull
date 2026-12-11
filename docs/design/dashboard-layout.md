@@ -64,7 +64,7 @@ These rules are logic, so they get tests first (CLAUDE.md).
 | Any number that is `null` | "—" (never `0.00`). |
 | Direction | Sign **and** arrow **and** colour: `▲ +0.62 %` green, `▼ −0.37 %` red, `◆ ±0.00 %` grey. Use the real minus sign U+2212 so columns line up. |
 | `price_source: "live"` | Normal text. |
-| `price_source: "last_close"` | Value in secondary ink + a tag **"Close 9 Dec"** (the date of the last `history` point). The change is between the last two stored closes. |
+| `price_source: "last_close"` | Value in secondary ink + a tag **"Close 9 Dec"** (the date of the last `history` point). The change is between the last two stored closes. In the index tiles the tag sits on the change line, not beside the price: a 1200 px tile has no room for both (ADR 0007). |
 | `price_source: null` | "—" for price and change; in the heat grid a **dashed outline, no fill** ("no data"), which is deliberately different from a flat (grey) cell. |
 | End-of-day series (VIX, FRED rates, FX, commodities) | Value + tag **"EOD 9 Dec"** or "EOD". |
 | `notes` not empty | "⚠ 2 data notes" button in the top line (amber, icon + text); opens the notes verbatim. |
@@ -72,7 +72,7 @@ These rules are logic, so they get tests first (CLAUDE.md).
 | Stale feed | During the regular session, if `as_of` is more than 60 s old: "⚠ **Delayed.** Prices as of …" in amber. Use the overall `as_of`, not each quote's `price_time`: IEX carries a small share of volume, so a thin ETF can go minutes without an IEX trade while the feed is fine. |
 | Market closed | Neutral text, not a warning: closed is normal. |
 | Refetch | Keep the previous numbers on screen; no loading skeleton flashing every 15–30 s. Skeletons only on the very first load. |
-| Sparkline | 30 stored closes as a quiet grey line + the live price as the last point; only the end dot is coloured. |
+| Sparkline | 30 stored closes as a quiet grey line + the live price as the last point (one point per New York day: a same-day live price replaces that day's stored close); only the end dot is coloured. |
 
 ## 5. Visual tokens
 
@@ -131,6 +131,8 @@ ARCHITECTURE.md §7 fixes Next.js + React + TypeScript and lightweight-charts. T
 > **Decided in step 8:** see [decision 0005](../decisions/0005-frontend-toolchain-and-styling.md). Styling went to **Tailwind CSS v4** (tokens in `@theme`), not the CSS Modules lean below; the other step-8 rows follow the lean.
 
 > **Decided in step 9a:** see [decision 0006](../decisions/0006-frontend-data-fetching.md). Polling: TanStack Query; API types: openapi-typescript; reaching the API: Next.js rewrites; New York time: `Intl`. Sparklines and the heat grid stay for 9b and 9c.
+
+> **Decided in step 9b:** see [decision 0007](../decisions/0007-indices-panel-sparklines-and-tests.md). Sparklines: own SVG; component tests: pure functions + Playwright, React Testing Library later; VIX: a "not connected yet" tile until the API serves it.
 
 | Design need | Candidates | Lean | Decide in |
 |---|---|---|---|

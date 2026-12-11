@@ -5,6 +5,12 @@ type PanelProps = {
   title: string;
   className?: string;
   style?: CSSProperties;
+  /**
+   * Hide the heading visually (it stays for screen readers, so the region keeps
+   * its name) and drop the inner padding: for panels whose content speaks for
+   * itself, like the index strip.
+   */
+  titleHidden?: boolean;
   children: ReactNode;
 };
 
@@ -19,6 +25,7 @@ export function Panel({
   title,
   className = "",
   style,
+  titleHidden = false,
   children,
 }: PanelProps) {
   const headingId = `panel-${id}-title`;
@@ -28,10 +35,19 @@ export function Panel({
       style={style}
       className={`@container flex min-h-0 flex-col overflow-hidden rounded-panel bg-panel ${className}`}
     >
-      <h2 id={headingId} className="shrink-0 px-3 pt-2.5 pb-1 font-semibold">
+      <h2
+        id={headingId}
+        className={
+          titleHidden ? "sr-only" : "shrink-0 px-3 pt-2.5 pb-1 font-semibold"
+        }
+      >
         {title}
       </h2>
-      <div className="min-h-0 flex-1 overflow-auto px-3 pb-2.5">{children}</div>
+      <div
+        className={`min-h-0 flex-1 overflow-auto ${titleHidden ? "py-2" : "px-3 pb-2.5"}`}
+      >
+        {children}
+      </div>
     </section>
   );
 }

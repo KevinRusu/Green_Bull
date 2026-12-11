@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { formatAge, formatNumber, freshnessText, notesLabel } from "./display";
+import {
+  changeText,
+  closeTag,
+  formatAge,
+  formatNumber,
+  freshnessText,
+  notesLabel,
+  priceDisplay,
+} from "./display";
 
 // Display rules: docs/design/dashboard-layout.md, section 4.
 
@@ -97,5 +105,91 @@ describe("notesLabel", () => {
 
   it("uses the plural for several notes", () => {
     expect(notesLabel(2)).toBe("2 data notes");
+  });
+});
+
+describe("changeText", () => {
+  it("shows a gain with arrow, plus sign and the up tone", () => {
+    expect(changeText(0.62)).toEqual({ text: "▲ +0.62 %", tone: "up" });
+  });
+
+  it("shows a loss with arrow, the real minus sign U+2212 and the down tone", () => {
+    expect(changeText(-0.37)).toEqual({ text: "▼ −0.37 %", tone: "down" });
+  });
+
+  it("shows exactly zero as flat", () => {
+    expect(changeText(0)).toEqual({ text: "◆ ±0.00 %", tone: "flat" });
+  });
+
+  it.each([0.004, -0.004])(
+    "decides flat on the rounded value: %f prints 0.00, so it is flat",
+    (pct) => {
+      expect(changeText(pct)).toEqual({ text: "◆ ±0.00 %", tone: "flat" });
+    },
+  );
+
+  it("is not flat once the change rounds to 0.01", () => {
+    expect(changeText(0.005)).toEqual({ text: "▲ +0.01 %", tone: "up" });
+    expect(changeText(-0.006)).toEqual({ text: "▼ −0.01 %", tone: "down" });
+  });
+
+  it("uses thousands separators for big moves", () => {
+    expect(changeText(1234.5).text).toBe("▲ +1,234.50 %");
+  });
+
+  it("shows null as a dash with no direction", () => {
+    expect(changeText(null)).toEqual({ text: "—", tone: "none" });
+  });
+});
+
+describe("closeTag", () => {
+  it("names the date of the last history point (the design's example)", () => {
+    const history = [
+      { date: "2026-12-08", close: 1 },
+      { date: "2026-12-09", close: 2 },
+    ];
+    expect(closeTag(history)).toBe("Close 9 Dec");
+  });
+
+  it("reads the date as a calendar day, not as UTC midnight (the day before in New York)", () => {
+    // new Date("2026-12-01") is UTC midnight, which is 30 Nov in New York.
+    expect(closeTag([{ date: "2026-12-01", close: 1 }])).toBe("Close 1 Dec");
+  });
+
+  it("returns null without history", () => {
+    expect(closeTag([])).toBeNull();
+  });
+});
+
+describe("priceDisplay", () => {
+  const history = [
+    { date: "2026-12-08", close: 498 },
+    { date: "2026-12-09", close: 500 },
+  ];
+
+  it("live: the price in normal ink, no tag", () => {
+    expect(
+      priceDisplay({ price: 5123.4, price_source: "live", history }),
+    ).toEqual({ text: "5,123.40", dimmed: false, tag: null });
+  });
+
+  it("last_close: the price in secondary ink with a 'Close <date>' tag", () => {
+    expect(
+      priceDisplay({ price: 500, price_source: "last_close", history }),
+    ).toEqual({ text: "500.00", dimmed: true, tag: "Close 9 Dec" });
+  });
+
+  it("no price: a dash, no tag", () => {
+    expect(
+      priceDisplay({ price: null, price_source: null, history: [] }),
+    ).toEqual({ text: "—", dimmed: false, tag: null });
+  });
+
+  it("no price source but a stray number: still a dash (source decides)", () => {
+    expect(priceDisplay({ price: 500, price_source: null, history })).toEqual({
+      text: "—",
+      dimmed: false,
+      tag: null,
+    });
   });
 });

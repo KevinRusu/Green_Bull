@@ -6,6 +6,8 @@
  * time only here, at the last moment, with the built-in Intl API (ADR 0006).
  */
 
+import type { Quote } from "./api/overview";
+
 const DASH = "—";
 const MINUS = "−"; // the real minus sign: as wide as "+", so columns line up
 
@@ -56,6 +58,14 @@ const nyDate = new Intl.DateTimeFormat("en-CA", {
 }); // en-CA formats as YYYY-MM-DD: an easy key to compare calendar days
 
 /**
+ * A moment's calendar day in New York as "YYYY-MM-DD": the same shape as the API's
+ * history dates, so the two compare as plain strings.
+ */
+export function nyDateKey(time: Date): string {
+  return nyDate.format(time);
+}
+
+/**
  * The top line's freshness text, from the overview's `as_of` (the newest trade
  * time, not when the server answered). Adds the New York date when `as_of`
  * is from an earlier day there, for example on a Monday morning.
@@ -75,4 +85,79 @@ export function freshnessText(asOf: string | null, now: Date): string {
 export function notesLabel(count: number): string | null {
   if (count <= 0) return null;
   return count === 1 ? "1 data note" : `${count} data notes`;
+}
+
+/** The direction of a change: drives the arrow, the text colour and the sparkline's end dot. */
+export type Tone = "up" | "down" | "flat" | "none";
+
+/**
+ * A change in percent as "▲ +0.62 %", "▼ −0.37 %" or "◆ ±0.00 %"; null → "—".
+ *
+ * Sign, arrow and colour (the tone) all repeat the direction, so it reads without
+ * colour (design section 4). Flat is decided on the ROUNDED text, as in
+ * formatNumber: −0.004 prints "0.00", so it must not get a red ▼.
+ */
+export function changeText(changePct: number | null): {
+  text: string;
+  tone: Tone;
+} {
+  if (changePct === null) return { text: DASH, tone: "none" };
+  const digits = formatNumber(Math.abs(changePct)); // unsigned, rounded
+  if (Number(digits.replace(/,/g, "")) === 0) {
+    return { text: `◆ ±${digits} %`, tone: "flat" };
+  }
+  return changePct > 0
+    ? { text: `▲ +${digits} %`, tone: "up" }
+    : { text: `▼ ${MINUS}${digits} %`, tone: "down" };
+}
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+/**
+ * The tag on a `last_close` price: "Close 9 Dec", the date of the newest stored
+ * close; null without history.
+ *
+ * The date is read from the "YYYY-MM-DD" text itself. `new Date("2026-12-09")`
+ * would mean UTC midnight, which is still 8 Dec in New York.
+ */
+export function closeTag(history: Quote["history"]): string | null {
+  const last = history.at(-1);
+  if (last === undefined) return null;
+  const [, month, day] = last.date.split("-").map(Number);
+  return `Close ${day} ${MONTHS[month - 1]}`;
+}
+
+/**
+ * How a quote's price is shown (design section 4):
+ * - "live": normal ink;
+ * - "last_close": secondary ink (`dimmed`) plus a "Close 9 Dec" tag;
+ * - null: "—". The source decides, so a stray number without a source is not shown.
+ */
+export function priceDisplay(
+  quote: Pick<Quote, "price" | "price_source" | "history">,
+): { text: string; dimmed: boolean; tag: string | null } {
+  if (quote.price_source === null || quote.price === null) {
+    return { text: DASH, dimmed: false, tag: null };
+  }
+  if (quote.price_source === "last_close") {
+    return {
+      text: formatNumber(quote.price),
+      dimmed: true,
+      tag: closeTag(quote.history),
+    };
+  }
+  return { text: formatNumber(quote.price), dimmed: false, tag: null };
 }
