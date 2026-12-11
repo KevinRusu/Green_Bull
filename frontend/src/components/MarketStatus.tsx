@@ -1,31 +1,51 @@
 "use client";
 
 import { useOverview } from "@/lib/api/overview";
-import { freshnessText, notesLabel } from "@/lib/display";
+import {
+  freshnessText,
+  isDelayed,
+  notesLabel,
+  sessionText,
+} from "@/lib/display";
 import { useNow } from "@/lib/useNow";
 
 const NOTES_POPOVER_ID = "data-notes";
 
 /**
- * Top-line status (design sections 2 and 4): how fresh the prices are, whether the
- * API answers, and a button that opens the API's data notes.
+ * Top-line status (design sections 2 and 4): the market session, how fresh the
+ * prices are, whether the API answers, and a button that opens the API's data notes.
  *
- * Freshness is neutral text for now. "Delayed" vs "Market closed" needs the market
- * session, which the API does not serve yet (ADR 0006).
+ * The session text and "Delayed" are worked out every second from the last API
+ * response (`useNow`), so the countdown ticks between polls. Closed and unknown
+ * sessions are neutral text; only a stale feed during the session is amber.
  */
 export function MarketStatus() {
   const { data, isPending, isError } = useOverview();
   const now = useNow();
 
   const label = data ? notesLabel(data.notes.length) : null;
+  const session = data && now ? sessionText(data.session, now) : null;
+  const delayed =
+    data && now ? isDelayed(data.as_of, data.session, now) : false;
 
   return (
     <>
       {isPending && !isError && (
         <p className="text-ink-3">Connecting to the API…</p>
       )}
-      {data && now && (
-        <p className="text-ink-2 tabular-nums">
+      {session && (
+        <p className="whitespace-nowrap text-ink-2 tabular-nums">{session}</p>
+      )}
+      {data && now && !delayed && (
+        <p className="whitespace-nowrap text-ink-2 tabular-nums">
+          {freshnessText(data.as_of, now)}
+        </p>
+      )}
+      {/* Not a live region: its age changes every second, which a screen reader
+          would announce each time. The words carry the warning, not the colour. */}
+      {data && now && delayed && (
+        <p className="whitespace-nowrap text-warn tabular-nums">
+          ⚠ <strong className="font-semibold">Delayed.</strong>{" "}
           {freshnessText(data.as_of, now)}
         </p>
       )}

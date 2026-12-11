@@ -13,6 +13,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 
 from green_bull.bar_store import DailyBarStore
+from green_bull.market_clock import MarketClockError, MarketSession
 from green_bull.market_data import (
     DailyBar,
     DailyBarsResult,
@@ -25,6 +26,7 @@ from green_bull.overview import (
     HISTORY_SESSIONS,
     CachedSnapshots,
     MarketOverview,
+    NoClock,
     NoLiveData,
     build_overview,
 )
@@ -78,6 +80,31 @@ class FakeProvider:
         return DailyBarsResult({}, tuple(symbols))
 
 
+OPEN_SESSION = MarketSession(
+    is_open=True,
+    next_open=datetime(2026, 12, 11, 14, 30, tzinfo=UTC),
+    next_close=datetime(2026, 12, 10, 21, 0, tzinfo=UTC),
+    opened_at=datetime(2026, 12, 10, 14, 30, tzinfo=UTC),
+    as_of=datetime(2026, 12, 10, 15, 30, 11, tzinfo=UTC),
+)
+
+
+class FakeClock:
+    """A `MarketClock` that returns a fixed reading, or raises."""
+
+    def __init__(self, reading: MarketSession = OPEN_SESSION, error: Exception | None = None) -> None:
+        self.reading = reading
+        self.error = error
+
+    def get_session(self) -> MarketSession:
+        if self.error:
+            raise self.error
+        return self.reading
+
+
+CLOCK = FakeClock()
+
+
 def weekdays_ending(end: date, count: int) -> list[date]:
     days, day = [], end
     while len(days) < count:
@@ -119,7 +146,7 @@ def test_live_snapshot_gives_price_change_and_history(store):
     store_closes(store, "SPY", [98.0, 99.0, 100.0])
     provider = FakeProvider({"SPY": snapshot("SPY", price=101.5, previous_close=100.0)})
 
-    overview = build_overview(small_watchlist(), provider, store, NOW)
+    overview = build_overview(small_watchlist(), provider, store, NOW, clock=CLOCK)
 
     spy = quotes(overview)["SPY"]
     assert spy.name == "S&P 500"
@@ -134,7 +161,7 @@ def test_live_snapshot_gives_price_change_and_history(store):
 
 
 def test_indices_and_sectors_keep_watchlist_order_and_names(store):
-    overview = build_overview(small_watchlist(), FakeProvider(), store, NOW)
+    overview = build_overview(small_watchlist(), FakeProvider(), store, NOW, clock=CLOCK)
 
     assert [(q.symbol, q.name) for q in overview.indices] == [
         ("SPY", "S&P 500"), ("QQQ", "Nasdaq-100")]
@@ -145,7 +172,7 @@ def test_indices_and_sectors_keep_watchlist_order_and_names(store):
 def test_response_carries_clock_data_source_and_as_of(store):
     provider = FakeProvider({"SPY": snapshot("SPY", 101.0)})
 
-    overview = build_overview(small_watchlist(), provider, store, NOW)
+    overview = build_overview(small_watchlist(), provider, store, NOW, clock=CLOCK)
 
     assert overview.generated_at == NOW
     assert overview.data_source == DATA_SOURCE
@@ -155,7 +182,7 @@ def test_response_carries_clock_data_source_and_as_of(store):
 def test_provider_is_asked_once_for_indices_sector_etfs_and_their_stocks(store):
     provider = FakeProvider()
 
-    build_overview(small_watchlist(), provider, store, NOW)
+    build_overview(small_watchlist(), provider, store, NOW, clock=CLOCK)
 
     # One call, in watchlist order (each sector ETF, then its stocks).
     # Not the global ETFs, not VIX. The provider splits it into batches of 50.
@@ -169,7 +196,7 @@ def test_each_sector_carries_its_stocks_in_watchlist_order_named_by_ticker(store
     watchlist = small_watchlist()
     watchlist.sectors[0].stocks.append("MSFT")
 
-    overview = build_overview(watchlist, FakeProvider(), store, NOW)
+    overview = build_overview(watchlist, FakeProvider(), store, NOW, clock=CLOCK)
 
     assert [[(q.symbol, q.name) for q in s.stocks] for s in overview.sectors] == [
         [("AAPL", "AAPL"), ("MSFT", "MSFT")],  # no company names in the watchlist yet
@@ -181,7 +208,7 @@ def test_stock_gets_live_price_and_history_like_an_etf(store):
     store_closes(store, "AAPL", [198.0, 200.0])
     provider = FakeProvider({"AAPL": snapshot("AAPL", price=203.0, previous_close=200.0)})
 
-    aapl = quotes(build_overview(small_watchlist(), provider, store, NOW))["AAPL"]
+    aapl = quotes(build_overview(small_watchlist(), provider, store, NOW, clock=CLOCK))["AAPL"]
 
     assert aapl.price == 203.0
     assert aapl.price_source == "live"
@@ -192,7 +219,7 @@ def test_stock_gets_live_price_and_history_like_an_etf(store):
 def test_stock_without_snapshot_falls_back_to_last_close(store):
     store_closes(store, "XOM", [100.0, 98.0])
 
-    xom = quotes(build_overview(small_watchlist(), FakeProvider(), store, NOW))["XOM"]
+    xom = quotes(build_overview(small_watchlist(), FakeProvider(), store, NOW, clock=CLOCK))["XOM"]
 
     assert xom.price == 98.0
     assert xom.price_source == "last_close"
@@ -200,7 +227,7 @@ def test_stock_without_snapshot_falls_back_to_last_close(store):
 
 
 def test_stock_with_no_data_is_all_null_and_listed_in_notes(store):
-    overview = build_overview(small_watchlist(), FakeProvider(), store, NOW)
+    overview = build_overview(small_watchlist(), FakeProvider(), store, NOW, clock=CLOCK)
 
     xom = quotes(overview)["XOM"]
     assert xom.price is None and xom.price_source is None and xom.history == []
@@ -214,7 +241,7 @@ def test_as_of_counts_stock_trades_too(store):
         "AAPL": Snapshot(symbol="AAPL", price=203.0, as_of=later, previous_close=200.0),
     })
 
-    assert build_overview(small_watchlist(), provider, store, NOW).as_of == later
+    assert build_overview(small_watchlist(), provider, store, NOW, clock=CLOCK).as_of == later
 
 
 # ---------------------------------------------------------------- history
@@ -224,7 +251,7 @@ def test_history_is_the_last_30_raw_closes_only(store):
     store_closes(store, "SPY", [float(c) for c in range(1, 41)], adjustment="raw")  # 40 sessions
     store_closes(store, "SPY", [9999.0] * 40, adjustment="all")  # must be ignored
 
-    overview = build_overview(small_watchlist(), FakeProvider(), store, NOW)
+    overview = build_overview(small_watchlist(), FakeProvider(), store, NOW, clock=CLOCK)
 
     closes = [p.close for p in quotes(overview)["SPY"].history]
     assert len(closes) == HISTORY_SESSIONS == 30
@@ -237,7 +264,7 @@ def test_history_is_the_last_30_raw_closes_only(store):
 def test_symbol_missing_from_snapshots_falls_back_to_last_stored_close(store):
     store_closes(store, "SPY", [98.0, 99.0, 100.0])
 
-    overview = build_overview(small_watchlist(), FakeProvider(), store, NOW)
+    overview = build_overview(small_watchlist(), FakeProvider(), store, NOW, clock=CLOCK)
 
     spy = quotes(overview)["SPY"]
     assert spy.price == 100.0
@@ -251,7 +278,7 @@ def test_symbol_missing_from_snapshots_falls_back_to_last_stored_close(store):
 def test_last_close_with_a_single_stored_session_has_no_change(store):
     store_closes(store, "SPY", [100.0])
 
-    spy = quotes(build_overview(small_watchlist(), FakeProvider(), store, NOW))["SPY"]
+    spy = quotes(build_overview(small_watchlist(), FakeProvider(), store, NOW, clock=CLOCK))["SPY"]
 
     assert spy.price == 100.0
     assert spy.previous_close is None
@@ -263,7 +290,7 @@ def test_snapshot_without_previous_close_keeps_price_and_nulls_the_change(store)
     store_closes(store, "SPY", [98.0, 99.0, 100.0])  # the store must NOT fill the gap
     provider = FakeProvider({"SPY": snapshot("SPY", price=101.0, previous_close=None)})
 
-    spy = quotes(build_overview(small_watchlist(), provider, store, NOW))["SPY"]
+    spy = quotes(build_overview(small_watchlist(), provider, store, NOW, clock=CLOCK))["SPY"]
 
     assert spy.price == 101.0
     assert spy.price_source == "live"
@@ -275,7 +302,7 @@ def test_snapshot_without_previous_close_keeps_price_and_nulls_the_change(store)
 def test_symbol_with_no_data_anywhere_is_all_null_and_listed_in_notes(store):
     provider = FakeProvider({"SPY": snapshot("SPY", 101.0)})
 
-    overview = build_overview(small_watchlist(), provider, store, NOW)
+    overview = build_overview(small_watchlist(), provider, store, NOW, clock=CLOCK)
 
     xle = quotes(overview)["XLE"]
     assert xle.price is None
@@ -289,7 +316,7 @@ def test_symbol_with_no_data_anywhere_is_all_null_and_listed_in_notes(store):
 def test_empty_store_still_serves_live_prices_and_says_history_is_missing(store):
     provider = FakeProvider({s: snapshot(s, 101.0) for s in ALL_SYMBOLS})
 
-    overview = build_overview(small_watchlist(), provider, store, NOW)
+    overview = build_overview(small_watchlist(), provider, store, NOW, clock=CLOCK)
 
     assert len(quotes(overview)) == len(ALL_SYMBOLS)
     assert all(q.price == 101.0 and q.history == [] for q in quotes(overview).values())
@@ -299,7 +326,7 @@ def test_empty_store_still_serves_live_prices_and_says_history_is_missing(store)
 def test_unavailable_store_still_serves_live_prices_and_says_so():
     provider = FakeProvider({"SPY": snapshot("SPY", 101.0)})
 
-    overview = build_overview(small_watchlist(), provider, None, NOW)
+    overview = build_overview(small_watchlist(), provider, None, NOW, clock=CLOCK)
 
     assert quotes(overview)["SPY"].price == 101.0
     assert quotes(overview)["SPY"].history == []
@@ -310,7 +337,7 @@ def test_provider_error_falls_back_to_stored_closes_with_a_note(store, caplog):
     store_closes(store, "SPY", [99.0, 100.0])
     provider = FakeProvider(error=MarketDataError("Alpaca refused the request (HTTP 401)."))
 
-    overview = build_overview(small_watchlist(), provider, store, NOW)
+    overview = build_overview(small_watchlist(), provider, store, NOW, clock=CLOCK)
 
     assert quotes(overview)["SPY"].price == 100.0
     assert quotes(overview)["SPY"].price_source == "last_close"
@@ -321,7 +348,7 @@ def test_provider_error_falls_back_to_stored_closes_with_a_note(store, caplog):
 def test_no_live_data_provider_gives_no_as_of_and_a_note(store):
     store_closes(store, "SPY", [99.0, 100.0])
 
-    overview = build_overview(small_watchlist(), NoLiveData(), store, NOW)
+    overview = build_overview(small_watchlist(), NoLiveData(), store, NOW, clock=CLOCK)
 
     assert overview.as_of is None
     assert quotes(overview)["SPY"].price_source == "last_close"
@@ -333,11 +360,11 @@ def test_a_complete_overview_has_no_notes(store):
         store_closes(store, symbol, [99.0, 100.0])
     provider = FakeProvider({s: snapshot(s, 101.0) for s in ALL_SYMBOLS})
 
-    assert build_overview(small_watchlist(), provider, store, NOW).notes == []
+    assert build_overview(small_watchlist(), provider, store, NOW, clock=CLOCK).notes == []
 
 
 def test_json_uses_null_for_missing_values_and_keeps_every_key(store):
-    overview = build_overview(small_watchlist(), FakeProvider(), store, NOW)
+    overview = build_overview(small_watchlist(), FakeProvider(), store, NOW, clock=CLOCK)
 
     body = overview.model_dump(mode="json")
     spy, xlk = body["indices"][0], body["sectors"][0]
@@ -348,6 +375,50 @@ def test_json_uses_null_for_missing_values_and_keeps_every_key(store):
     assert set(spy) == quote_keys
     assert set(xlk) == quote_keys | {"stocks"}  # a sector is a quote plus its stocks
     assert set(xlk["stocks"][0]) == quote_keys  # stocks have no nested "stocks"
+    assert set(body) == {"generated_at", "as_of", "session", "data_source", "notes",
+                         "indices", "sectors"}
+    assert set(body["session"]) == {"is_open", "next_open", "next_close", "opened_at", "as_of"}
+
+
+# ---------------------------------------------------------------- the market session
+
+
+def test_session_comes_from_the_clock(store):
+    overview = build_overview(small_watchlist(), FakeProvider(), store, NOW, clock=CLOCK)
+
+    session = overview.session
+    assert session is not None
+    assert (session.is_open, session.next_open, session.next_close, session.opened_at, session.as_of) == (
+        True, OPEN_SESSION.next_open, OPEN_SESSION.next_close, OPEN_SESSION.opened_at, OPEN_SESSION.as_of,
+    )
+
+
+def test_closed_session_serializes_opened_at_as_null(store):
+    closed = MarketSession(is_open=False, next_open=OPEN_SESSION.next_open,
+                           next_close=OPEN_SESSION.next_close, opened_at=None, as_of=OPEN_SESSION.as_of)
+
+    overview = build_overview(small_watchlist(), FakeProvider(), store, NOW, clock=FakeClock(closed))
+
+    body = overview.model_dump(mode="json")
+    assert body["session"]["is_open"] is False
+    assert body["session"]["opened_at"] is None
+
+
+def test_clock_error_gives_a_null_session_and_a_note(store, caplog):
+    clock = FakeClock(error=MarketClockError("Alpaca market clock failed (HTTP 500)."))
+
+    overview = build_overview(small_watchlist(), FakeProvider(), store, NOW, clock=clock)
+
+    assert overview.session is None
+    assert any("Market session unknown" in note for note in overview.notes)
+    assert "HTTP 500" in caplog.text  # the reason stays in the log
+
+
+def test_no_clock_gives_a_null_session_and_a_note(store):
+    overview = build_overview(small_watchlist(), FakeProvider(), store, NOW, clock=NoClock())
+
+    assert overview.session is None
+    assert any("Market session unknown" in note for note in overview.notes)
 
 
 # ---------------------------------------------------------------- the snapshot cache

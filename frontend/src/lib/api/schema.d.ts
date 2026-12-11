@@ -12,10 +12,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Indices and sector ETFs
-         * @description The 4 major index ETFs and the 11 sector ETFs: latest price, change since the
-         *     previous close, and a short history of closes. Missing values are `null`; `notes`
-         *     says why. Live prices are cached for a few seconds, so polling is cheap.
+         * Indices, sectors and the market session
+         * @description The 4 major index ETFs, the 11 sector ETFs and their largest stocks: latest price,
+         *     change since the previous close, and a short history of closes; plus the market
+         *     session (open or closed, next open and close). Missing values are `null`; `notes`
+         *     says why. Live prices are cached for a few seconds and the session until it can
+         *     change, so polling is cheap.
          */
         get: operations["market_overview_api_market_overview_get"];
         put?: never;
@@ -57,6 +59,8 @@ export interface components {
              * @description Newest trade time among the quotes (UTC). null if there is no live data.
              */
             as_of: string | null;
+            /** @description The market session. null if the market clock could not be read (see notes). */
+            session: components["schemas"]["MarketSession"] | null;
             /** Data Source */
             data_source: string;
             /**
@@ -68,6 +72,40 @@ export interface components {
             indices: components["schemas"]["Quote"][];
             /** Sectors */
             sectors: components["schemas"]["SectorQuote"][];
+        };
+        /**
+         * MarketSession
+         * @description The US equity market's regular session, from the broker's market clock.
+         */
+        MarketSession: {
+            /**
+             * Is Open
+             * @description Whether the regular session is open now.
+             */
+            is_open: boolean;
+            /**
+             * Next Open
+             * Format: date-time
+             * @description Next regular open (UTC).
+             */
+            next_open: string;
+            /**
+             * Next Close
+             * Format: date-time
+             * @description Next regular close (UTC). While open, today's close: earlier on half days.
+             */
+            next_close: string;
+            /**
+             * Opened At
+             * @description When the current session opened (UTC). null while closed.
+             */
+            opened_at: string | null;
+            /**
+             * As Of
+             * Format: date-time
+             * @description The market clock's own time when it was read (UTC).
+             */
+            as_of: string;
         };
         /** Quote */
         Quote: {

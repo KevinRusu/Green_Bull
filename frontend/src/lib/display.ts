@@ -6,7 +6,7 @@
  * time only here, at the last moment, with the built-in Intl API (ADR 0006).
  */
 
-import type { Quote } from "./api/overview";
+import type { MarketSession, Quote } from "./api/overview";
 
 const DASH = "—";
 const MINUS = "−"; // the real minus sign: as wide as "+", so columns line up
@@ -79,6 +79,119 @@ export function freshnessText(asOf: string | null, now: Date): string {
     : `${nyDay.format(time)} ${nyTime.format(time)}`;
   const age = formatAge(now.getTime() - time.getTime());
   return `Prices as of ${when} ET (${age} ago)`;
+}
+
+// ---------------------------------------------------------------- market session (step 9d)
+
+/**
+ * During the regular session, prices whose newest trade (`as_of`) is more than this
+ * old count as "Delayed" (design section 4). Exactly 60 s is not delayed.
+ */
+export const DELAYED_AFTER_MS = 60_000;
+
+const nyHourMinute = new Intl.DateTimeFormat("en-GB", {
+  timeZone: NY,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+const nyWeekday = new Intl.DateTimeFormat("en-GB", {
+  timeZone: NY,
+  weekday: "short",
+});
+
+const DAY_MS = 86_400_000;
+
+/** Whole New York calendar days from `now` to `target` (0 = same New York day). */
+function nyDaysBetween(now: Date, target: Date): number {
+  // The "YYYY-MM-DD" keys parse as UTC midnights: their difference is whole days,
+  // with no daylight-saving hour in between to round away.
+  const day = (time: Date) => Date.parse(nyDateKey(time));
+  return Math.round((day(target) - day(now)) / DAY_MS);
+}
+
+/** How the day of the next open is written: "today", "tomorrow", "Mon", or "Thu 17 Dec". */
+function openDayText(nextOpen: Date, now: Date): string {
+  const days = nyDaysBetween(now, nextOpen);
+  if (days <= 0) return "today";
+  if (days === 1) return "tomorrow";
+  if (days <= 6) return nyWeekday.format(nextOpen);
+  return `${nyWeekday.format(nextOpen)} ${nyDay.format(nextOpen)}`;
+}
+
+/**
+ * Time left as one rounded-down figure, in formatAge's units: "under 1 min", "47 min",
+ * "1 h", "2 h 13 min". Rounding down means it never promises more time than is left.
+ */
+export function countdownText(ms: number): string {
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 1) return "under 1 min";
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+export type SessionState = "open" | "closed" | "unknown";
+
+/**
+ * The session as of the browser's `now`, from the API's last clock reading.
+ * Once `next_close` has passed the market counts as closed, even before the next
+ * poll brings a new reading (at most 15 s later).
+ */
+export function sessionState(
+  session: MarketSession | null,
+  now: Date,
+): SessionState {
+  if (session === null) return "unknown";
+  if (session.is_open && now.getTime() < Date.parse(session.next_close)) {
+    return "open";
+  }
+  return "closed";
+}
+
+/**
+ * The top line's session text, or null when the session is unknown:
+ * "Market open, closes in 2 h 13 min" · "Market closed, opens Mon 09:30 ET".
+ * Every time comes from the clock reading: half days, holidays and late opens need
+ * no hard-coded hours. A reading already past its transition says only "Market closed"
+ * until the next poll replaces it.
+ */
+export function sessionText(
+  session: MarketSession | null,
+  now: Date,
+): string | null {
+  const state = sessionState(session, now);
+  if (session === null || state === "unknown") return null;
+  if (state === "open") {
+    const left = Date.parse(session.next_close) - now.getTime();
+    return `Market open, closes in ${countdownText(left)}`;
+  }
+  const nextOpen = new Date(session.next_open);
+  if (session.is_open || nextOpen.getTime() <= now.getTime()) {
+    return "Market closed";
+  }
+  return `Market closed, opens ${openDayText(nextOpen, now)} ${nyHourMinute.format(nextOpen)} ET`;
+}
+
+/**
+ * "Delayed": only while the session is open, when the overall `as_of` is more than
+ * DELAYED_AFTER_MS old. In the first minute after the open, the age counts from the
+ * open (`opened_at`), because `as_of` is still the previous evening's trade.
+ * Closed, unknown, or no live price at all (the data notes explain that): never.
+ */
+export function isDelayed(
+  asOf: string | null,
+  session: MarketSession | null,
+  now: Date,
+): boolean {
+  if (asOf === null || session === null) return false;
+  if (sessionState(session, now) !== "open") return false;
+  const since = Math.max(
+    Date.parse(asOf),
+    session.opened_at === null ? -Infinity : Date.parse(session.opened_at),
+  );
+  return now.getTime() - since > DELAYED_AFTER_MS;
 }
 
 /** The label of the top-line notes button, or null when there is nothing to show. */
