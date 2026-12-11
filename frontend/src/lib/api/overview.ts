@@ -4,11 +4,14 @@ import type { components } from "./schema";
 /** The response of GET /api/market/overview, generated from the backend (`pnpm api:types`). */
 export type MarketOverview = components["schemas"]["MarketOverview"];
 export type Quote = components["schemas"]["Quote"];
+/** A sector ETF's quote plus its largest stocks: one row of the heat grid. */
+export type SectorQuote = components["schemas"]["SectorQuote"];
 
 /**
  * How often the dashboard asks for new prices. The API caches snapshots for 10 s
  * (ADR 0004), so every 15 s poll gets data no older than 10 s, and any number of
- * open tabs still cost Alpaca at most 6 calls a minute.
+ * open tabs still share one fetch: at most 6 a minute, each 2 Alpaca calls for
+ * the 70 symbols (batches of 50, ADR 0002).
  */
 export const OVERVIEW_POLL_MS = 15_000;
 

@@ -44,7 +44,7 @@ const DASHBOARD_LAYOUT: LayoutItem[] = [
 | Panel (`i`) | Priority | What it shows | Data (API status today) | Roadmap step |
 |---|---|---|---|---|
 | `indices` | 1 | 5 tiles in one divided panel: S&P 500, Dow, Nasdaq-100, Russell 2000 (ETF proxies) + VIX. Each: name, price, change % with sign and arrow, 30-close sparkline whose end dot carries today's direction. | `GET /api/market/overview` → `indices` ✅. VIX ❌ (end of day, FRED or CBOE later). | 9 |
-| `sectors` | 2 | **Heat grid**: 11 rows (sectors, fixed GICS order) × 6 cells (sector ETF + its 5 largest stocks by weight). Each cell: ticker + signed change, filled by bin (section 5). The ETF column has a light inner left edge. Bin legend underneath. | ETF column: `overview.sectors` ✅. Stock cells ❌ (the overview must add them; see section 8). | 9 |
+| `sectors` | 2 | **Heat grid**: 11 rows (sectors, fixed GICS order) × 6 cells (sector ETF + its 5 largest stocks by weight). Each cell: ticker + signed change, filled by bin (section 5). The ETF column has a light inner left edge. Bin legend underneath. | `overview.sectors` ✅, each with its `stocks` ✅ (step 9c). | 9 |
 | `next` | 3 | Next **high-tier** event: title, time, ticking countdown `hh:mm:ss`. | ❌ calendar | 11 |
 | `today` | 3 | Today's agenda (New York time): time, title, tier badge (High / Medium / Low, as text). Past events greyed, with "Actual X, consensus Y". | ❌ calendar | 11 |
 | `news` | 4 | Newest first: one-line headline (ellipsis, full text on hover), then time, source ("primary source" for Fed/SEC/BLS…), tickers. | ❌ news | 10 |
@@ -64,7 +64,7 @@ These rules are logic, so they get tests first (CLAUDE.md).
 | Any number that is `null` | "—" (never `0.00`). |
 | Direction | Sign **and** arrow **and** colour: `▲ +0.62 %` green, `▼ −0.37 %` red, `◆ ±0.00 %` grey. Use the real minus sign U+2212 so columns line up. |
 | `price_source: "live"` | Normal text. |
-| `price_source: "last_close"` | Value in secondary ink + a tag **"Close 9 Dec"** (the date of the last `history` point). The change is between the last two stored closes. In the index tiles the tag sits on the change line, not beside the price: a 1200 px tile has no room for both (ADR 0007). |
+| `price_source: "last_close"` | Value in secondary ink + a tag **"Close 9 Dec"** (the date of the last `history` point). The change is between the last two stored closes. In the index tiles the tag sits on the change line, not beside the price: a 1200 px tile has no room for both (ADR 0007). In a heat cell there is no room for a tag: the cell keeps its bin colours and gets a small corner mark, the date goes in the tooltip and the screen-reader text, and the legend explains the mark (ADR 0008). |
 | `price_source: null` | "—" for price and change; in the heat grid a **dashed outline, no fill** ("no data"), which is deliberately different from a flat (grey) cell. |
 | End-of-day series (VIX, FRED rates, FX, commodities) | Value + tag **"EOD 9 Dec"** or "EOD". |
 | `notes` not empty | "⚠ 2 data notes" button in the top line (amber, icon + text); opens the notes verbatim. |
@@ -101,7 +101,7 @@ These rules are logic, so they get tests first (CLAUDE.md).
 | Fill | `#f47064` | `#bd3a35` | `#5a2b2c` | `#3a404a` | `#245d60` | `#15807c` | `#3cc0b0` | none, dashed `--ink-3` |
 | Label | `#14171c` | white | white | white | white | white | `#14171c` | `--ink-2` |
 
-The printed signed number in every cell stays the main channel; colour is for scanning.
+The printed signed number in every cell stays the main channel; colour is for scanning. A value exactly on a boundary goes to the **stronger** bin (−2 and 2 to the outer bins, the same at ±1 and ±¼), decided by size on the value as printed (2 decimals): +0.249 prints "+0.25 %" and is coloured as +0.25 (ADR 0008). Heat cells show the sign without the arrow (no room).
 
 **Type**
 - **IBM Plex Sans** (400/500/600) for text and numbers; **IBM Plex Sans Condensed** (500/600) for tight labels: tickers in cells, sector names, column heads, the countdown.
@@ -134,6 +134,8 @@ ARCHITECTURE.md §7 fixes Next.js + React + TypeScript and lightweight-charts. T
 
 > **Decided in step 9b:** see [decision 0007](../decisions/0007-indices-panel-sparklines-and-tests.md). Sparklines: own SVG; component tests: pure functions + Playwright, React Testing Library later; VIX: a "not connected yet" tile until the API serves it.
 
+> **Decided in step 9c:** see [decision 0008](../decisions/0008-sector-heat-grid.md). Heat grid: a native `<table>` (not a CSS grid of `<div>`s, for screen-reader row and column navigation) with tested `heatBin` and a class table; no library.
+
 | Design need | Candidates | Lean | Decide in |
 |---|---|---|---|
 | Styling and tokens (section 5) | **CSS Modules + a `tokens.css` of CSS variables** · Tailwind CSS (tokens in its theme) · CSS-in-JS (runtime cost, awkward with React Server Components) | CSS Modules: the tokens map 1:1, no build plugin, plain CSS to learn. Tailwind is faster to write and very common in Next.js jobs. | Step 8 (decision record) |
@@ -154,7 +156,6 @@ ARCHITECTURE.md §7 fixes Next.js + React + TypeScript and lightweight-charts. T
 
 | Need | Where it could come from | Note |
 |---|---|---|
-| Sector stocks (55 symbols) for the heat grid | Extend `/api/market/overview` with each sector's `stocks` (same `Quote` shape) | 15 + 55 = 70 symbols: two snapshot batches of 50 (ADR 0002). Step 9. |
 | VIX | FRED (end of day) or CBOE | `end_of_day_indices` in `watchlist.yaml` already lists it. |
 | Market session (open / closed / closes in) | Alpaca's market clock and calendar endpoints (verify on Alpaca's docs) | Needed for "Delayed" vs "Closed". Roadmap step 9d; until then the top line shows neutral freshness (ADR 0006). |
 | Calendar (`next`, `today`) | FRED release dates + Finnhub earnings | Step 11. |

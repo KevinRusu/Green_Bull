@@ -1,5 +1,6 @@
-"""The market overview: indices and sector ETFs with a live price, the change since
-the previous close, and a short history of closes (`GET /api/market/overview`).
+"""The market overview: indices, sector ETFs and each sector's largest stocks, with a
+live price, the change since the previous close, and a short history of closes
+(`GET /api/market/overview`).
 
 Where each number comes from:
 - price and change: the live snapshot (IEX, ADR 0002). If a symbol has no
@@ -37,8 +38,9 @@ from green_bull.watchlist import Watchlist
 log = logging.getLogger(__name__)
 
 # The dashboard polls every 15-30 s (ARCHITECTURE.md section 2). A 10 s cache means
-# every poll gets fresh data, while any number of tabs share one Alpaca call:
-# at most 6 snapshot calls a minute, against a limit of 200.
+# every poll gets fresh data, while any number of tabs share one fetch. A fetch is
+# 70 symbols (4 indices + 11 sector ETFs + 55 stocks), which the provider splits
+# into 2 calls of at most 50 (ADR 0002): at most 12 calls a minute, against 200.
 SNAPSHOT_TTL_SECONDS = 10.0
 
 HISTORY_SESSIONS = 30
@@ -64,8 +66,8 @@ class ClosePoint(_Model):
 
 
 class Quote(_Model):
-    symbol: str = Field(description="The ETF symbol. Indices are priced through an ETF proxy: S&P 500 is SPY.")
-    name: str = Field(description="Index or sector name.")
+    symbol: str = Field(description="The ticker. Indices are priced through an ETF proxy: S&P 500 is SPY.")
+    name: str = Field(description="Index or sector name; for a sector stock, its ticker for now.")
     price: float | None = Field(description="Latest trade price, or the last stored close if there is no live price.")
     price_source: Literal["live", "last_close"] | None = Field(
         description="'live': latest IEX trade. 'last_close': newest stored close (see history). null: no price."
@@ -80,6 +82,15 @@ class Quote(_Model):
     history: list[ClosePoint] = Field(description=f"Up to {HISTORY_SESSIONS} raw closes, oldest first.")
 
 
+class SectorQuote(Quote):
+    """A sector ETF's quote plus its largest stocks: one row of the heat grid."""
+
+    stocks: list[Quote] = Field(
+        description="The sector's largest stocks, in watchlist order. "
+        "Their name is the ticker until the watchlist holds company names."
+    )
+
+
 class MarketOverview(_Model):
     generated_at: datetime = Field(description="When the server assembled this response (UTC).")
     as_of: datetime | None = Field(
@@ -88,7 +99,7 @@ class MarketOverview(_Model):
     data_source: str
     notes: list[str] = Field(description="Human-readable reasons why something is missing or degraded. Empty when all is well.")
     indices: list[Quote]
-    sectors: list[Quote]
+    sectors: list[SectorQuote]
 
 
 # ---------------------------------------------------------------- providers around the real one
@@ -163,9 +174,10 @@ def build_overview(
     now: datetime,
 ) -> MarketOverview:
     """Assemble the overview. `store=None` means the database could not be opened."""
-    symbols = list(dict.fromkeys(
-        [index.etf for index in watchlist.indices] + [sector.etf for sector in watchlist.sectors]
-    ))
+    symbols = [index.etf for index in watchlist.indices]
+    for sector in watchlist.sectors:
+        symbols += [sector.etf, *sector.stocks]
+    symbols = list(dict.fromkeys(symbols))  # the watchlist forbids duplicates; stay safe
 
     try:
         snapshots = provider.get_snapshots(symbols)
@@ -201,8 +213,14 @@ def build_overview(
         )
 
     indices = [quote(index.etf, index.name) for index in watchlist.indices]
-    sectors = [quote(sector.etf, sector.name) for sector in watchlist.sectors]
-    everything = indices + sectors
+    sectors = [
+        SectorQuote(
+            **quote(sector.etf, sector.name).model_dump(),
+            stocks=[quote(stock, stock) for stock in sector.stocks],
+        )
+        for sector in watchlist.sectors
+    ]
+    everything = indices + sectors + [stock for sector in sectors for stock in sector.stocks]
 
     notes: list[str] = []
     if not snapshots.data:

@@ -67,18 +67,18 @@ export interface components {
             /** Indices */
             indices: components["schemas"]["Quote"][];
             /** Sectors */
-            sectors: components["schemas"]["Quote"][];
+            sectors: components["schemas"]["SectorQuote"][];
         };
         /** Quote */
         Quote: {
             /**
              * Symbol
-             * @description The ETF symbol. Indices are priced through an ETF proxy: S&P 500 is SPY.
+             * @description The ticker. Indices are priced through an ETF proxy: S&P 500 is SPY.
              */
             symbol: string;
             /**
              * Name
-             * @description Index or sector name.
+             * @description Index or sector name; for a sector stock, its ticker for now.
              */
             name: string;
             /**
@@ -113,6 +113,59 @@ export interface components {
              * @description Up to 30 raw closes, oldest first.
              */
             history: components["schemas"]["ClosePoint"][];
+        };
+        /**
+         * SectorQuote
+         * @description A sector ETF's quote plus its largest stocks: one row of the heat grid.
+         */
+        SectorQuote: {
+            /**
+             * Symbol
+             * @description The ticker. Indices are priced through an ETF proxy: S&P 500 is SPY.
+             */
+            symbol: string;
+            /**
+             * Name
+             * @description Index or sector name; for a sector stock, its ticker for now.
+             */
+            name: string;
+            /**
+             * Price
+             * @description Latest trade price, or the last stored close if there is no live price.
+             */
+            price: number | null;
+            /**
+             * Price Source
+             * @description 'live': latest IEX trade. 'last_close': newest stored close (see history). null: no price.
+             */
+            price_source: ("live" | "last_close") | null;
+            /**
+             * Price Time
+             * @description Time of the latest trade (UTC). null unless price_source is 'live'; for 'last_close' the date is the last point of history.
+             */
+            price_time: string | null;
+            /** Previous Close */
+            previous_close: number | null;
+            /**
+             * Change
+             * @description price minus previous_close.
+             */
+            change: number | null;
+            /**
+             * Change Pct
+             * @description Change in percent: 0.66 means 0.66 %, not 66 %.
+             */
+            change_pct: number | null;
+            /**
+             * History
+             * @description Up to 30 raw closes, oldest first.
+             */
+            history: components["schemas"]["ClosePoint"][];
+            /**
+             * Stocks
+             * @description The sector's largest stocks, in watchlist order. Their name is the ticker until the watchlist holds company names.
+             */
+            stocks: components["schemas"]["Quote"][];
         };
     };
     responses: never;
