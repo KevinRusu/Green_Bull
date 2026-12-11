@@ -128,6 +128,8 @@ Research behind these (NN/g on navigation and dark mode, Few on single-screen da
 
 ARCHITECTURE.md §7 fixes Next.js + React + TypeScript and lightweight-charts. The rest is **open for debate in step 8** (structure, styling, fonts, icons, tests) and step 9 (data). Verify versions, licences and APIs on each project's own pages before adopting.
 
+> **Decided in step 8:** see [decision 0005](../decisions/0005-frontend-toolchain-and-styling.md). Styling went to **Tailwind CSS v4** (tokens in `@theme`), not the CSS Modules lean below; the other step-8 rows follow the lean.
+
 | Design need | Candidates | Lean | Decide in |
 |---|---|---|---|
 | Styling and tokens (section 5) | **CSS Modules + a `tokens.css` of CSS variables** · Tailwind CSS (tokens in its theme) · CSS-in-JS (runtime cost, awkward with React Server Components) | CSS Modules: the tokens map 1:1, no build plugin, plain CSS to learn. Tailwind is faster to write and very common in Next.js jobs. | Step 8 (decision record) |
