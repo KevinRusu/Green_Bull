@@ -1,0 +1,11 @@
+# pnpm settings for the frontend (a single package, not a monorepo).
+
+# Refuse to install on a Node version outside package.json "engines" (26.x).
+engineStrict: true
+
+# Dependencies may not run install scripts unless listed here as true.
+# Both of these only check for prebuilt native binaries, which pnpm installs anyway,
+# so their scripts stay off. Review any new entry pnpm asks for before allowing it.
+allowBuilds:
+  sharp: false
+  unrs-resolver: false

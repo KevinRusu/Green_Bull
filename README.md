@@ -2,7 +2,7 @@
 
 A personal markets workstation: a daily and weekly dashboard of financial and economic news, events and prices, growing into volatility forecasting and algorithmic paper trading.
 
-> **Status:** early stage. The backend skeleton, settings, the starting watchlist, the market data service and local storage for daily bars and the first API endpoint are done; the dashboard layout session and the frontend are next. See the roadmap in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+> **Status:** early stage. The backend (settings, watchlist, market data service, local storage for daily bars, the first API endpoint), the dashboard layout and the empty frontend shell are done; the indices and sectors panel is next. See the roadmap in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Planned features
 
@@ -14,7 +14,7 @@ A personal markets workstation: a daily and weekly dashboard of financial and ec
 
 ## Tech stack (planned)
 
-- **Frontend:** Next.js, React, TypeScript, TradingView Lightweight Charts
+- **Frontend:** Next.js, React, TypeScript, Tailwind CSS, TradingView Lightweight Charts
 - **Backend and data:** Python, FastAPI, DuckDB (Postgres later if needed)
 - **ML / MLOps:** statsmodels, arch, scikit-learn, MLflow, FinBERT, Claude API
 - **Data:** Alpaca (prices, news), FRED, Finnhub, SEC/Fed/BLS feeds; IBKR for live data later
@@ -77,6 +77,25 @@ open http://127.0.0.1:8000/docs      # generated reference, with "Try it out"
 ```
 
 With Alpaca keys in `.env` and a backfilled database you get live prices plus 30 closes per symbol. Without keys, or without a database, the API still starts and the `notes` field says what is missing. The API reads the database read-only for a few milliseconds per request, so the backfill script can run while it is up.
+
+Frontend (Next.js, managed with [pnpm](https://pnpm.io)). It needs Node.js 26; pnpm refuses to install on another version:
+
+```bash
+npm install -g pnpm                     # once per machine
+cd frontend
+pnpm install                            # dependency install scripts stay off (see pnpm-workspace.yaml)
+pnpm dev                                # http://127.0.0.1:3000, local only (never 0.0.0.0)
+pnpm test                               # unit tests (Vitest)
+pnpm lint && pnpm typecheck && pnpm format:check
+```
+
+Browser tests (Playwright) build the app and check the layout: no page scroll at 1440×790, every panel where the layout array puts it, one column below 1200 px. They save screenshots to `frontend/test-results/` (git-ignored). Today the screenshots show only placeholders; once panels show Alpaca data, they must not be published (see ARCHITECTURE.md §5).
+
+```bash
+cd frontend
+pnpm exec playwright install chromium   # once per machine
+pnpm test:e2e
+```
 
 ## Disclaimer
 

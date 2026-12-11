@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens: docs/design/dashboard-layout.md, sections 2 and 5.
+ *
+ * Tailwind's default colours, type sizes and breakpoints are switched off
+ * (`initial`), so only these exist: `bg-green-500` or `text-sm` will not build,
+ * and every colour on screen is one that passed the colour-blind check.
+ * Each token becomes a CSS variable and utilities: --color-panel → bg-panel,
+ * text-panel, border-panel; --text-cell → text-cell.
+ */
+@theme {
+  --color-*: initial;
+  --color-page: #1f232a; /* page background */
+  --color-panel: #272c34; /* panels, active rail item */
+  --color-panel-2: #2f353e; /* hover, popovers */
+  --color-line: #363c46; /* hairlines, borders */
+  --color-ink: #e9ecf1; /* main text, numbers */
+  --color-ink-2: #a7afba; /* labels, dimmed values */
+  --color-ink-3: #8a93a0; /* meta text, column heads */
+  --color-up: #3cc0b0; /* gain: text */
+  --color-up-mark: #26a69a; /* gain: bars and dots */
+  --color-down: #f47064; /* loss: text */
+  --color-down-mark: #ef5350; /* loss: bars and dots */
+  --color-warn: #e7b33c; /* delayed, data notes: always with ⚠ and words */
+  --color-brand: #3d8a63; /* logo only, never data */
+
+  /* Heat bins by change % (diverging around grey). Used from step 9. */
+  --color-heat-down-3: #f47064; /* ≤ −2 */
+  --color-heat-down-2: #bd3a35; /* −2 to −1 */
+  --color-heat-down-1: #5a2b2c; /* −1 to −¼ */
+  --color-heat-flat: #3a404a; /* ±¼ */
+  --color-heat-up-1: #245d60; /* ¼ to 1 */
+  --color-heat-up-2: #15807c; /* 1 to 2 */
+  --color-heat-up-3: #3cc0b0; /* ≥ 2 */
+  --color-heat-label-dark: #14171c; /* label on the two strongest bins */
+  --color-white: #ffffff; /* label on the other bins */
+
+  /* Type sizes. Nothing below 11 px. */
+  --text-*: initial;
+  --text-meta: 11px; /* meta, tags, rail labels */
+  --text-cell: 12px; /* cells, labels */
+  --text-base: 13px; /* base */
+  --text-title: 16px; /* page title */
+  --text-price: 20px; /* index prices */
+  --text-countdown: 26px; /* countdown */
+
+  --radius-panel: 3px;
+
+  /* One breakpoint: below 1200 px the grid falls back to one column. */
+  --breakpoint-*: initial;
+  --breakpoint-wide: 75rem; /* 1200 px */
+}
+
+/* Font variables are set by next/font on <html> (src/app/layout.tsx). */
+@theme inline {
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-condensed:
+    var(--font-plex-condensed), var(--font-plex-sans), ui-sans-serif, sans-serif;
+}
+
+/*
+ * Shell sizes (section 2). Height budget at 1440×790:
+ * 42 top line + 12 + (14 rows × 40 + 13 gaps × 10 = 690) + 12 + 26 footer = 782 px.
+ */
+:root {
+  --rail-width: 76px;
+  --topline-height: 42px;
+  --footer-height: 26px;
+  --grid-row-height: 40px;
+  --grid-gap: 10px;
+  --grid-pad-y: 12px;
+  --grid-pad-x: 14px;
+
+  color-scheme: dark; /* dark scrollbars and form controls */
+}
