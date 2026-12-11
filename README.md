@@ -2,7 +2,7 @@
 
 A personal markets workstation: a daily and weekly dashboard of financial and economic news, events and prices, growing into volatility forecasting and algorithmic paper trading.
 
-> **Status:** early stage. The backend (settings, watchlist, market data service, local storage for daily bars, the first API endpoint), the dashboard layout and the frontend shell, which polls the API and shows how fresh the prices are, are done; the indices panel is next. See the roadmap in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+> **Status:** early stage. The backend (settings, watchlist, market data service, local storage for daily bars, the first API endpoint), the dashboard layout and the frontend shell, which polls the API and shows how fresh the prices are, and the indices panel are done; the sector heat grid is next. See the roadmap in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Planned features
 
@@ -98,7 +98,7 @@ cd frontend
 pnpm api:types                          # writes src/lib/api/schema.d.ts from http://127.0.0.1:8000/openapi.json
 ```
 
-Browser tests (Playwright) build the app and check the layout (no page scroll at 1440×790, every panel where the layout array puts it, one column below 1200 px) and the status line (freshness, data notes, API unreachable). They never call the real API: every `/api/` request is answered in the browser with invented data from `frontend/e2e/fixtures/`, and the test build points the proxy at a closed port. They save screenshots to `frontend/test-results/` (git-ignored); these show only invented data. Never publish a screenshot of the app running against the real API (see ARCHITECTURE.md §5).
+Browser tests (Playwright) build the app and check the layout (no page scroll at 1440×790, every panel where the layout array puts it, one column below 1200 px) the status line (freshness, data notes, API unreachable) and the indices panel (tile texts and colours, sparklines, missing data, fit at 1200 px). They never call the real API: every `/api/` request is answered in the browser with invented data from `frontend/e2e/fixtures/`, and the test build points the proxy at a closed port. They save screenshots to `frontend/test-results/` (git-ignored); these show only invented data. Never publish a screenshot of the app running against the real API (see ARCHITECTURE.md §5).
 
 ```bash
 cd frontend

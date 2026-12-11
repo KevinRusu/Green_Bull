@@ -1,7 +1,15 @@
-import type { CSSProperties } from "react";
-import { DASHBOARD_LAYOUT, PANELS } from "@/lib/dashboard";
+import type { ComponentType, CSSProperties } from "react";
+import { DASHBOARD_LAYOUT, PANELS, type PanelId } from "@/lib/dashboard";
 import { placePanel } from "@/lib/grid";
+import { IndicesPanel } from "./IndicesPanel";
 import { Panel, PanelEmpty } from "./Panel";
+
+/** Panels that have content so far; the others show their empty state. */
+const PANEL_CONTENT: Partial<
+  Record<PanelId, { Content: ComponentType; titleHidden: boolean }>
+> = {
+  indices: { Content: IndicesPanel, titleHidden: true },
+};
 
 /**
  * Renders DASHBOARD_LAYOUT on a CSS grid.
@@ -18,6 +26,7 @@ export function DashboardGrid() {
       {DASHBOARD_LAYOUT.map((item) => {
         const { gridColumn, gridRow } = placePanel(item);
         const { title, placeholder, roadmapStep } = PANELS[item.i];
+        const content = PANEL_CONTENT[item.i];
         const placement = {
           "--panel-column": gridColumn,
           "--panel-row": gridRow,
@@ -29,9 +38,14 @@ export function DashboardGrid() {
             id={item.i}
             title={title}
             style={placement}
+            titleHidden={content?.titleHidden}
             className="row-span-(--panel-rows) wide:col-(--panel-column) wide:row-(--panel-row)"
           >
-            <PanelEmpty placeholder={placeholder} roadmapStep={roadmapStep} />
+            {content ? (
+              <content.Content />
+            ) : (
+              <PanelEmpty placeholder={placeholder} roadmapStep={roadmapStep} />
+            )}
           </Panel>
         );
       })}
