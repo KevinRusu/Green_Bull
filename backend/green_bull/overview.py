@@ -1,5 +1,6 @@
 """The market overview: indices, sector ETFs and each sector's largest stocks, with a
-live price, the change since the previous close, and a short history of closes
+live price, the change since the previous close, and a short history of closes,
+plus the market session (open or closed, next open and close)
 (`GET /api/market/overview`).
 
 Where each number comes from:
@@ -27,6 +28,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from green_bull.bar_store import DailyBarStore
+from green_bull.market_clock import MarketClock, MarketClockError
 from green_bull.market_data import (
     DailyBarsResult,
     MarketDataError,
@@ -91,10 +93,27 @@ class SectorQuote(Quote):
     )
 
 
+class MarketSession(_Model):
+    """The US equity market's regular session, from the broker's market clock."""
+
+    is_open: bool = Field(description="Whether the regular session is open now.")
+    next_open: datetime = Field(description="Next regular open (UTC).")
+    next_close: datetime = Field(
+        description="Next regular close (UTC). While open, today's close: earlier on half days."
+    )
+    opened_at: datetime | None = Field(
+        description="When the current session opened (UTC). null while closed."
+    )
+    as_of: datetime = Field(description="The market clock's own time when it was read (UTC).")
+
+
 class MarketOverview(_Model):
     generated_at: datetime = Field(description="When the server assembled this response (UTC).")
     as_of: datetime | None = Field(
         description="Newest trade time among the quotes (UTC). null if there is no live data."
+    )
+    session: MarketSession | None = Field(
+        description="The market session. null if the market clock could not be read (see notes)."
     )
     data_source: str
     notes: list[str] = Field(description="Human-readable reasons why something is missing or degraded. Empty when all is well.")
@@ -103,6 +122,13 @@ class MarketOverview(_Model):
 
 
 # ---------------------------------------------------------------- providers around the real one
+
+
+class NoClock:
+    """A market clock that can never be read: used when there are no Alpaca keys."""
+
+    def get_session(self):
+        raise MarketClockError("no Alpaca keys, so no market clock")
 
 
 class NoLiveData:
@@ -172,6 +198,8 @@ def build_overview(
     provider: MarketDataProvider,
     store: DailyBarStore | None,
     now: datetime,
+    *,
+    clock: MarketClock,
 ) -> MarketOverview:
     """Assemble the overview. `store=None` means the database could not be opened."""
     symbols = [index.etf for index in watchlist.indices]
@@ -186,6 +214,17 @@ def build_overview(
         # useful with stored closes, and keep the loud signal in the log.
         log.warning("Live prices unavailable: %s", err)
         snapshots = SnapshotResult({}, tuple(symbols))
+
+    try:
+        reading = clock.get_session()
+        session = MarketSession(
+            is_open=reading.is_open, next_open=reading.next_open, next_close=reading.next_close,
+            opened_at=reading.opened_at, as_of=reading.as_of,
+        )
+    except MarketClockError as err:
+        # Unknown, not guessed: the dashboard then shows neutral text, never "Delayed".
+        log.warning("Market session unknown: %s", err)
+        session = None
 
     history_start = (now - timedelta(days=HISTORY_LOOKBACK_DAYS)).date()
     histories: dict[str, list[ClosePoint]] = {}
@@ -234,11 +273,14 @@ def build_overview(
     no_price = [q.symbol for q in everything if q.price is None]
     if no_price:
         notes.append(f"No price for: {', '.join(no_price)}.")
+    if session is None:
+        notes.append("Market session unknown: the market clock could not be read.")
 
     trade_times = [q.price_time for q in everything if q.price_time is not None]
     return MarketOverview(
         generated_at=now,
         as_of=max(trade_times) if trade_times else None,
+        session=session,
         data_source=DATA_SOURCE,
         notes=notes,
         indices=indices,

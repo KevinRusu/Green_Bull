@@ -10,15 +10,30 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from green_bull.api import create_app, get_now, get_provider
+from green_bull.api import create_app, get_clock, get_now, get_provider
 from green_bull.bar_store import DailyBarStore
+from green_bull.market_clock import CachedClock, MarketSession
 from green_bull.market_data import DailyBar, DailyBarsResult, Snapshot, SnapshotResult
-from green_bull.overview import CachedSnapshots, MarketOverview, NoLiveData
+from green_bull.overview import CachedSnapshots, MarketOverview, NoClock, NoLiveData
 from green_bull.watchlist import load_watchlist
 
 NOW = datetime(2026, 12, 10, 15, 30, 12, tzinfo=UTC)
 TRADE_TIME = datetime(2026, 12, 10, 15, 30, 9, tzinfo=UTC)
 URL = "/api/market/overview"
+
+# Invented: Thursday 10 Dec 2026, market open since 09:30 New York (14:30 UTC).
+OPEN_SESSION = MarketSession(
+    is_open=True,
+    next_open=datetime(2026, 12, 11, 14, 30, tzinfo=UTC),
+    next_close=datetime(2026, 12, 10, 21, 0, tzinfo=UTC),
+    opened_at=datetime(2026, 12, 10, 14, 30, tzinfo=UTC),
+    as_of=datetime(2026, 12, 10, 15, 30, 11, tzinfo=UTC),
+)
+
+
+class FakeClock:
+    def get_session(self):
+        return OPEN_SESSION
 
 
 class FakeProvider:
@@ -68,6 +83,7 @@ def client(settings):
     all_symbols = load_watchlist().tradable_symbols()
     app.dependency_overrides[get_provider] = lambda: FakeProvider(all_symbols)
     app.dependency_overrides[get_now] = lambda: NOW
+    app.dependency_overrides[get_clock] = lambda: FakeClock()
     # base_url sets the Host header to 127.0.0.1, which the host guard allows.
     return TestClient(app, base_url="http://127.0.0.1")
 
@@ -92,6 +108,13 @@ def test_overview_returns_200_with_the_documented_shape(client, settings):
     assert spy["change_pct"] == 1.0
     assert [point["close"] for point in spy["history"]] == [57.0, 58.0, 59.0]
     assert date.fromisoformat(spy["history"][0]["date"]) == date(2026, 12, 7)
+    assert body["session"] == {
+        "is_open": True,
+        "next_open": "2026-12-11T14:30:00Z",
+        "next_close": "2026-12-10T21:00:00Z",
+        "opened_at": "2026-12-10T14:30:00Z",
+        "as_of": "2026-12-10T15:30:11Z",
+    }
 
 
 def test_missing_values_are_null_not_omitted(client, settings):
@@ -121,7 +144,10 @@ def test_app_without_alpaca_keys_starts_and_serves_stored_closes(settings):
     body = client.get(URL).json()
 
     assert isinstance(app.state.provider, NoLiveData)
+    assert isinstance(app.state.clock, NoClock)
     assert body["as_of"] is None
+    assert body["session"] is None
+    assert any("Market session unknown" in note for note in body["notes"])
     assert body["indices"][0]["price_source"] == "last_close"
     assert any("Live prices unavailable" in note for note in body["notes"])
 
@@ -132,6 +158,7 @@ def test_app_with_keys_wraps_alpaca_in_the_cache_without_calling_the_network(tmp
     app = create_app(Settings(**make_settings(tmp_path, key="k", secret="s")))
 
     assert isinstance(app.state.provider, CachedSnapshots)
+    assert isinstance(app.state.clock, CachedClock)
 
 
 # ---------------------------------------------------------------- docs and guards

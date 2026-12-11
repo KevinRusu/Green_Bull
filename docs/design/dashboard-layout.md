@@ -17,7 +17,7 @@ A dim, dense, dark workstation. A narrow left rail holds the tabs. A thin top li
 | Part | Size | Contents |
 |---|---|---|
 | Left rail | 76 px wide, full height, sticky | Logo (bull, racing green, the only place brand green appears) · Dashboard · Forecasting · Trading · (spacer) · Settings. **Icon plus text label** on every item; the active item has a 3 px left bar and the panel background. |
-| Top line | 42 px | Page title · market session ("Market open, closes in 2h 13m") · freshness ("Prices as of 13:45:52 ET (9 s ago)") · on the right: a "⚠ N data notes" button when the API returns `notes`. |
+| Top line | 42 px | Page title · market session ("Market open, closes in 2 h 13 min" / "Market closed, opens Mon 09:30 ET") · freshness ("Prices as of 13:45:52 ET (9 s ago)") · on the right: a "⚠ N data notes" button when the API returns `notes`. |
 | Grid | 12 columns, 40 px rows, 10 px gap, 12/14 px padding | The panels in section 3. |
 | Footer | 26 px | Left: the API's `data_source` text. Right: "Paper trading. Not investment advice." (ARCHITECTURE.md §10.6). |
 
@@ -69,7 +69,7 @@ These rules are logic, so they get tests first (CLAUDE.md).
 | End-of-day series (VIX, FRED rates, FX, commodities) | Value + tag **"EOD 9 Dec"** or "EOD". |
 | `notes` not empty | "⚠ 2 data notes" button in the top line (amber, icon + text); opens the notes verbatim. |
 | Freshness | Top line shows **`as_of`** (newest trade time), not `generated_at` (when the server answered): a refresh time is not proof of fresh data. |
-| Stale feed | During the regular session, if `as_of` is more than 60 s old: "⚠ **Delayed.** Prices as of …" in amber. Use the overall `as_of`, not each quote's `price_time`: IEX carries a small share of volume, so a thin ETF can go minutes without an IEX trade while the feed is fine. |
+| Stale feed | During the regular session, if `as_of` is more than 60 s old: "⚠ **Delayed.** Prices as of …" in amber. Use the overall `as_of`, not each quote's `price_time`: IEX carries a small share of volume, so a thin ETF can go minutes without an IEX trade while the feed is fine. Exactly 60 s is not delayed. In the first minute after the open the age counts from the open, not from last night's trade (ADR 0009). |
 | Market closed | Neutral text, not a warning: closed is normal. |
 | Refetch | Keep the previous numbers on screen; no loading skeleton flashing every 15–30 s. Skeletons only on the very first load. |
 | Sparkline | 30 stored closes as a quiet grey line + the live price as the last point (one point per New York day: a same-day live price replaces that day's stored close); only the end dot is coloured. |
@@ -134,6 +134,8 @@ ARCHITECTURE.md §7 fixes Next.js + React + TypeScript and lightweight-charts. T
 
 > **Decided in step 9b:** see [decision 0007](../decisions/0007-indices-panel-sparklines-and-tests.md). Sparklines: own SVG; component tests: pure functions + Playwright, React Testing Library later; VIX: a "not connected yet" tile until the API serves it.
 
+> **Decided in step 9d:** see [decision 0009](../decisions/0009-market-session.md). Session clock: Alpaca's market clock on the paper host, served as `session` on the overview; countdown and "Delayed" worked out in the browser with `Intl`; no calendar library.
+
 > **Decided in step 9c:** see [decision 0008](../decisions/0008-sector-heat-grid.md). Heat grid: a native `<table>` (not a CSS grid of `<div>`s, for screen-reader row and column navigation) with tested `heatBin` and a class table; no library.
 
 | Design need | Candidates | Lean | Decide in |
@@ -157,7 +159,7 @@ ARCHITECTURE.md §7 fixes Next.js + React + TypeScript and lightweight-charts. T
 | Need | Where it could come from | Note |
 |---|---|---|
 | VIX | FRED (end of day) or CBOE | `end_of_day_indices` in `watchlist.yaml` already lists it. |
-| Market session (open / closed / closes in) | Alpaca's market clock and calendar endpoints (verify on Alpaca's docs) | Needed for "Delayed" vs "Closed". Roadmap step 9d; until then the top line shows neutral freshness (ADR 0006). |
+| ~~Market session (open / closed / closes in)~~ | Alpaca's market clock and calendar | ✅ Served since step 9d as `overview.session` ([ADR 0009](../decisions/0009-market-session.md)). |
 | Calendar (`next`, `today`) | FRED release dates + Finnhub earnings | Step 11. |
 | News | Alpaca News (Benzinga) + primary-source RSS | Step 10. Headlines are untrusted input: render as text, never as HTML. |
 | Global context | ETFs from Alpaca; rates and FX from FRED | **No roadmap step yet**: propose one after step 11. |
@@ -165,6 +167,6 @@ ARCHITECTURE.md §7 fixes Next.js + React + TypeScript and lightweight-charts. T
 ## 9. Open questions
 
 - Global context needs its own roadmap step (section 8).
-- How pre-market and after-hours prices look (IEX snapshots can carry extended-hours trades).
+- Pre-market and after-hours (decided in step 9d): they count as closed, so the top line shows "Market closed, opens …" with neutral freshness and never "Delayed". A "Pre-market" label would need Alpaca's `/v3/clock` `phase`; later.
 - The "Delayed" threshold (60 s) may need tuning once real polling runs.
 - Later: a sort toggle on the heat grid (GICS order vs ranked), cell size by index weight (treemap), a blue/orange setting, drag-and-drop panels.

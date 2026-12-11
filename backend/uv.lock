@@ -260,6 +260,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "pydantic-settings" },
     { name = "pyyaml" },
+    { name = "requests" },
     { name = "uvicorn" },
 ]
 
@@ -276,6 +277,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.167.0" },
     { name = "pydantic-settings", specifier = ">=2.0" },
     { name = "pyyaml", specifier = ">=6.0.4" },
+    { name = "requests", specifier = ">=2.34.2" },
     { name = "uvicorn", specifier = ">=0.56.0" },
 ]
 

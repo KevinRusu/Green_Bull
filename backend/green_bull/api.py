@@ -1,4 +1,5 @@
-"""The HTTP API (FastAPI): one read-only endpoint so far, `GET /api/market/overview`.
+"""The HTTP API (FastAPI): one read-only endpoint so far, `GET /api/market/overview`
+(prices plus the market session).
 
 Run it locally, loopback only (never 0.0.0.0):
 
@@ -29,8 +30,15 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from green_bull.bar_store import DailyBarStore
 from green_bull.credentials import MissingSettingError
+from green_bull.market_clock import AlpacaMarketClock, CachedClock, MarketClock
 from green_bull.market_data import AlpacaMarketData, MarketDataProvider
-from green_bull.overview import CachedSnapshots, MarketOverview, NoLiveData, build_overview
+from green_bull.overview import (
+    CachedSnapshots,
+    MarketOverview,
+    NoClock,
+    NoLiveData,
+    build_overview,
+)
 from green_bull.settings import Settings
 from green_bull.watchlist import Watchlist, load_watchlist
 
@@ -53,6 +61,10 @@ def get_watchlist(request: Request) -> Watchlist:
 
 def get_provider(request: Request) -> MarketDataProvider:
     return request.app.state.provider
+
+
+def get_clock(request: Request) -> MarketClock:
+    return request.app.state.clock
 
 
 def get_now() -> datetime:
@@ -85,17 +97,20 @@ def get_store(request: Request) -> Iterator[DailyBarStore | None]:
 router = APIRouter(prefix="/api/market", tags=["market"])
 
 
-@router.get("/overview", response_model=MarketOverview, summary="Indices and sector ETFs")
+@router.get("/overview", response_model=MarketOverview, summary="Indices, sectors and the market session")
 def market_overview(
     watchlist: Annotated[Watchlist, Depends(get_watchlist)],
     provider: Annotated[MarketDataProvider, Depends(get_provider)],
+    clock: Annotated[MarketClock, Depends(get_clock)],
     store: Annotated[DailyBarStore | None, Depends(get_store)],
     now: Annotated[datetime, Depends(get_now)],
 ) -> MarketOverview:
-    """The 4 major index ETFs and the 11 sector ETFs: latest price, change since the
-    previous close, and a short history of closes. Missing values are `null`; `notes`
-    says why. Live prices are cached for a few seconds, so polling is cheap."""
-    return build_overview(watchlist, provider, store, now)
+    """The 4 major index ETFs, the 11 sector ETFs and their largest stocks: latest price,
+    change since the previous close, and a short history of closes; plus the market
+    session (open or closed, next open and close). Missing values are `null`; `notes`
+    says why. Live prices are cached for a few seconds and the session until it can
+    change, so polling is cheap."""
+    return build_overview(watchlist, provider, store, now, clock=clock)
 
 
 # ---------------------------------------------------------------- the app factory
@@ -110,6 +125,14 @@ def _build_provider(settings: Settings) -> MarketDataProvider:
         return NoLiveData()
 
 
+def _build_clock(settings: Settings) -> MarketClock:
+    try:
+        return CachedClock(AlpacaMarketClock.from_settings(settings))
+    except MissingSettingError:
+        # Already logged by _build_provider; the overview says "session unknown".
+        return NoClock()
+
+
 def create_app(
     settings: Settings | None = None,
     allowed_hosts: Sequence[str] = LOCAL_HOSTS,
@@ -122,5 +145,6 @@ def create_app(
     app.state.settings = settings
     app.state.watchlist = load_watchlist()
     app.state.provider = _build_provider(settings)
+    app.state.clock = _build_clock(settings)
     app.include_router(router)
     return app

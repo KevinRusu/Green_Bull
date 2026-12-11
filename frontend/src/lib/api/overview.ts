@@ -6,6 +6,8 @@ export type MarketOverview = components["schemas"]["MarketOverview"];
 export type Quote = components["schemas"]["Quote"];
 /** A sector ETF's quote plus its largest stocks: one row of the heat grid. */
 export type SectorQuote = components["schemas"]["SectorQuote"];
+/** The US equity market session from the broker's clock; null in the overview when unknown. */
+export type MarketSession = components["schemas"]["MarketSession"];
 
 /**
  * How often the dashboard asks for new prices. The API caches snapshots for 10 s

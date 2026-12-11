@@ -2,7 +2,7 @@
 
 A personal markets workstation: a daily and weekly dashboard of financial and economic news, events and prices, growing into volatility forecasting and algorithmic paper trading.
 
-> **Status:** early stage. The backend (settings, watchlist, market data service, local storage for daily bars, the first API endpoint), the dashboard layout and the frontend shell, which polls the API and shows how fresh the prices are, the indices panel and the sector heat grid are done; the market session (open / closed) is next. See the roadmap in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+> **Status:** early stage. The backend (settings, watchlist, market data service, local storage for daily bars, the first API endpoint), the dashboard layout and the frontend shell, which polls the API and shows how fresh the prices are, the indices panel, the sector heat grid and the market session (open / closed, "Delayed") are done; news is next. See the roadmap in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Planned features
 

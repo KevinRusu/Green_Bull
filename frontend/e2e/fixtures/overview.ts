@@ -1,5 +1,6 @@
 import type {
   MarketOverview,
+  MarketSession,
   Quote,
   SectorQuote,
 } from "../../src/lib/api/overview";
@@ -244,9 +245,37 @@ const SECTORS: SectorQuote[] = [
   ]),
 ];
 
+/** Invented: Thursday 10 Dec 2026, open since 09:30 ET, closes 16:00 ET (21:00Z). */
+export const SESSION_OPEN: MarketSession = {
+  is_open: true,
+  next_open: "2026-12-11T14:30:00Z",
+  next_close: "2026-12-10T21:00:00Z",
+  opened_at: "2026-12-10T14:30:00Z",
+  as_of: "2026-12-10T18:46:00Z",
+};
+
+/** Invented: Friday 11 Dec 2026 after the close; next open Monday 09:30 ET. */
+export const SESSION_WEEKEND: MarketSession = {
+  is_open: false,
+  next_open: "2026-12-14T14:30:00Z",
+  next_close: "2026-12-14T21:00:00Z",
+  opened_at: null,
+  as_of: "2026-12-11T22:00:00Z",
+};
+
+/** Invented half day: Friday 27 Nov 2026, closes early at 13:00 ET (18:00Z). */
+export const SESSION_HALF_DAY: MarketSession = {
+  is_open: true,
+  next_open: "2026-11-30T14:30:00Z",
+  next_close: "2026-11-27T18:00:00Z",
+  opened_at: "2026-11-27T14:30:00Z",
+  as_of: "2026-11-27T17:30:00Z",
+};
+
 export const OVERVIEW: MarketOverview = {
   generated_at: "2026-12-10T18:46:00Z",
   as_of: FIXTURE_AS_OF,
+  session: SESSION_OPEN,
   data_source: "Test fixture: invented numbers, not market data.",
   notes: ["No stored history for: XLRE, PM.", "No price for: XLRE, PM."],
   indices: [
